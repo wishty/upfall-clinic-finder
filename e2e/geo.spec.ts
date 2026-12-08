@@ -5,22 +5,27 @@ import data from "../data/clinics.json";
 // JavaScript 실행 없이(HTTP 응답 그대로) GEO 요소를 확인한다. 뷰포트와 무관해 한 번만 돈다.
 test.beforeEach(() => test.skip(test.info().project.name !== "desktop-1440", "HTML 수집 검사는 한 번만"));
 
-// 공통 질문 G1~G5: 기준 답이 근거 페이지의 초기 HTML에 그대로 있는가
-const FACT_IN_HTML: Record<string, string> = {
-  G1: "09:00-18:00",
-  G2: "토요일은 운영하지 않습니다.",
-  G3: "주차가 가능합니다.",
-  G4: "치과",
-  G5: "서울특별시 중구",
+// 공통 질문 G1~G5: 기준 답이 근거 페이지의 초기 HTML에 그대로 있는가.
+// 기준 문구는 원본 데이터에서 만든다. 지점 정보가 바뀌어도 이 검사가 옛 문구를 붙들지 않게 하려는 것이다.
+type Clinic = (typeof data.clinics)[number];
+const clinicById = (id: string) => data.clinics.find((c) => c.id === id)!;
+const hours = (h: { opens: string; closes: string } | null) => (h ? `${h.opens}-${h.closes}` : "휴무");
+const FACT_IN_HTML: Record<string, (c: Clinic) => string> = {
+  G1: (c) => hours(c.openingHours.weekdays), // 평일 운영시간
+  G2: (c) => c.faq[1].answer, // 토요일 운영 여부(FAQ 문장)
+  G3: (c) => c.faq[2].answer, // 주차(FAQ 문장)
+  G4: (c) => c.specialty, // 진료과
+  G5: (c) => `${c.address.city} ${c.address.district}`, // 지역
 };
 
-const slugOf = (clinicId: string) => data.clinics.find((c) => c.id === clinicId)!.slug;
+const slugOf = (clinicId: string) => clinicById(clinicId).slug;
 
 for (const q of cases.geoQuestions) {
-  test(`${q.id} ${q.question} → 초기 HTML에 "${FACT_IN_HTML[q.id]}"`, async ({ request }) => {
+  const fact = FACT_IN_HTML[q.id](clinicById(q.clinicId));
+  test(`${q.id} ${q.question} → 초기 HTML에 "${fact}"`, async ({ request }) => {
     const res = await request.get(`/clinics/${slugOf(q.clinicId)}`);
     expect(res.status()).toBe(200);
-    expect(await res.text()).toContain(FACT_IN_HTML[q.id]);
+    expect(await res.text()).toContain(fact);
   });
 }
 

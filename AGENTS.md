@@ -35,7 +35,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 4. `pnpm test`를 실행한다.
    - `tests/data-consistency.test.ts` 실패: FAQ와 필드가 어긋난 것이다. 메시지대로 고친다.
    - `tests/cases.test.ts`(S1~S4) 실패: 변경 때문에 기대 결과가 바뀐 것일 수 있다. 데이터 실수인지 정상 변경인지 판단해서 **먼저 사용자에게 알린다.** 정상 변경이면 `data/cases.json`의 기대값을 갱신하고, 커밋 메시지에 이유를 남긴다.
-5. `pnpm lint && pnpm typecheck`
+5. `pnpm lint && pnpm typecheck` (`typecheck`는 Next.js 라우트 타입을 먼저 생성한다)
+   - GEO 공통 질문(`data/cases.json`의 `geoQuestions`)과 관련된 값이 바뀌면 기준 답(`expectedFact`)도 달라진다. 사용자에게 알리고, 정상 변경이면 함께 갱신한다. `e2e/geo.spec.ts`는 기준 문구를 데이터에서 만들기 때문에 따로 고칠 필요가 없다.
 6. 커밋한다. 메시지에는 무엇을 왜 바꿨는지 적는다. push는 사용자가 요청할 때만 한다(`main`에 push하면 Vercel이 바로 프로덕션에 배포한다).
 7. 배포를 확인한다.
    - `npx vercel ls upfall-clinic-finder`: 최신 배포가 Ready인지 본다.
