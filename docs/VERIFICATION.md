@@ -1,6 +1,9 @@
 # 검증 결과
 
-확인 대상: https://upfall-clinic-finder.vercel.app (프로덕션, 2026-12-08 배포). 재현 명령은 각 항목에 적었다.
+확인 대상: https://upfall-clinic-finder.vercel.app (프로덕션). 재현 명령은 각 항목에 적었다.
+
+- 2026-12-08 20:33 첫 배포 후 1~5절 검증
+- 2026-12-08 21:00 Vercel 계정 이전(저장소·커밋 작성자와 같은 계정으로) 후 재배포 → 2절 상태 코드와 E2E 25개(화면 18 + GEO 7) 재확인, 7절 롤백 훈련
 
 ## 1. 자동 테스트
 
@@ -40,7 +43,7 @@
 
 ## 3. 스키마 검증 (Schema Markup Validator)
 
-https://validator.schema.org 에 상세 URL 10개를 제출(2026-12-08). 10개 모두 `MedicalClinic` 객체 1개, **오류 0 · 경고 0**.
+https://validator.schema.org 에 상세 URL 10개를 제출(2026-12-08 20:35, 계정 이전 전 배포본. 이후 앱 코드 변경 없음). 10개 모두 `MedicalClinic` 객체 1개, **오류 0 · 경고 0**. 계정 이전 뒤 재제출은 검증기 요청 제한으로 하지 못했고, 같은 JSON-LD가 나오는지는 E2E(`e2e/geo.spec.ts`)로 재확인했다.
 
 ## 4. GEO 공통 질문 5개
 
@@ -75,3 +78,16 @@ https://validator.schema.org 에 상세 URL 10개를 제출(2026-12-08). 10개 �
 | 키보드 조작 | Tab·방향키·Space·Enter만으로 조건 선택·검색·상세 이동 | (작성 예정) | |
 
 자동 테스트 스크린숏: [docs/screenshots/](screenshots/) (뷰포트별 7장면)
+
+## 7. 배포·복구(롤백) 훈련 — 2026-12-08 21:00 KST
+
+같은 코드로 배포 A·B를 만든 뒤 A로 롤백했다가 B로 복구했다. 명령은 README "배포·운영" 표와 같다.
+
+| 시각 | 동작 | 프로덕션 도메인이 가리킨 배포 | 확인 |
+|---|---|---|---|
+| 21:00:32 | 시작 | B (`…-i5a8lz8wa-wishty`) | |
+| 21:00:39 | `npx vercel rollback <A URL> --yes` (2초) | A (`…-63hxilquo-wishty`) | `/clinics/c01` 200, `/clinics/c99` 404 |
+| 21:00:47 | `npx vercel promote <B URL> --yes` (2초) | B | `/clinics/c01` 200 |
+
+- 확인 방법: `npx vercel inspect https://upfall-clinic-finder.vercel.app`로 도메인이 가리키는 배포 URL을 읽음
+- 주의: 롤백하면 이후 프로덕션 배포가 도메인에 자동 연결되지 않으므로, 문제를 고친 뒤 `vercel promote`로 되돌려야 한다

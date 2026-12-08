@@ -171,10 +171,10 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
 | 작업 | 명령 |
 |---|---|
 | 최초 배포 | `npx vercel link --yes --project upfall-clinic-finder` → `npx vercel deploy --prod` |
-| 재배포 | `git push` 후 `npx vercel deploy --prod` (또는 `npx vercel redeploy <배포URL>`) |
+| 재배포 | `main`에 push하면 자동 프로덕션 배포(Vercel Git 연동). 수동: `npx vercel deploy --prod` |
 | 배포 목록 | `npx vercel ls upfall-clinic-finder` |
 | 로그 확인 | `npx vercel logs --since 1h` (런타임 로그, API의 `console.error` 포함) · `npx vercel logs requests --since 1h` |
-| 롤백 | `npx vercel ls`로 이전 배포 URL 확인 → `npx vercel rollback <이전배포URL>` → 확인 후 원래대로 `npx vercel promote <최신배포URL>` |
+| 롤백 | `npx vercel ls`로 이전 배포 URL 확인 → `npx vercel rollback <이전배포URL>` → 고친 뒤 `npx vercel promote <새배포URL>` (훈련 기록: [VERIFICATION 7절](docs/VERIFICATION.md)) |
 | 환경변수 | `npx vercel env add ALLOW_INDEXING production` · `npx vercel env ls` |
 
 배포 후 확인: `curl -I https://upfall-clinic-finder.vercel.app/clinics/c99`(404), `curl -s …/clinics/c01 | grep 가상지점`, `E2E_BASE_URL=… pnpm exec playwright test`
@@ -185,13 +185,12 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
 
 1. `data/clinics.json`에서 `openingHours.saturday`, 같은 내용을 말하는 FAQ 답변, `updatedAt`을 함께 수정
 2. `pnpm test` — FAQ를 빠뜨리면 `C02 토요일 FAQ를 10:00-14:00 운영으로 고치세요`로 실패. `cases.json` 기대값(S1~S4)이 바뀌는 변경이면 실패 원인이 데이터 오류인지, 기대값을 갱신해야 하는 정상 변경인지 먼저 판단
-3. 커밋·push → `npx vercel deploy --prod` (정적 페이지라 재배포가 곧 반영)
+3. 커밋·push → 자동 배포(정적 페이지라 재배포가 곧 반영). 진행은 `npx vercel ls`로 확인
 4. 배포본 확인: 상세 HTML·JSON-LD(`curl`), 검색 API(토요일 조건), `pnpm exec playwright test`
 
 ## 미완료·한계
 
 - 지도, 영문 페이지, 검색 조건 URL 공유(선택 항목)는 구현하지 않음
-- GitHub ↔ Vercel 자동 배포 연동은 하지 않음(CLI 배포). 저장소 계정과 Vercel 팀이 달라 연결 권한이 필요
 - 화면 상태 중 "위치 확인 중"은 자동 테스트에서 지나가는 순간이라 스크린숏이 없음
 - 실제 검색 순위·AI 인용 여부는 확인 대상이 아님(과제 기준)
 
