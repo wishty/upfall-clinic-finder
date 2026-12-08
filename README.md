@@ -166,7 +166,7 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
 
 ## 배포·운영 (Vercel CLI)
 
-프로젝트는 Vercel CLI로 연결돼 있다(`vercel link`). 설정 파일은 별도로 두지 않고 Next.js 자동 감지 + `package.json`의 `engines.node = 26.x`를 쓴다.
+프로젝트는 Vercel CLI로 연결돼 있다(`vercel link`). 배포 설정은 [vercel.json](vercel.json)(프레임워크·설치/빌드 명령·리전 icn1 서울)과 `package.json`의 `engines.node = 26.x`(Node.js 26 런타임).
 
 | 작업 | 명령 |
 |---|---|
