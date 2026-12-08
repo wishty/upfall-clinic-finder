@@ -108,3 +108,11 @@ test('검색 후 결과 제목이 화면 안에 보이고 포커스를 받는다
   await expect(resultsHeading(page)).toBeFocused();
   await expect(resultsHeading(page)).toBeInViewport();
 });
+
+test('지도 점에 마우스를 올리면 목록의 같은 지점이 강조된다', async ({ page }) => {
+  await page.goto('/');
+  await search(page);
+  await expect(resultsHeading(page)).toContainText('가까운 순');
+  await page.locator('a[aria-label="교대점 상세 보기"]').hover();
+  await expect(page.locator('li[data-active] h3')).toHaveText('교대점');
+});

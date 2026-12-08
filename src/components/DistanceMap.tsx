@@ -23,6 +23,8 @@ type Props = {
   animateKey?: string;
   /** 빈자리가 없으면 라벨을 생략한다(점이 몰린 전체 보기용). */
   shouldSkipCrowdedLabels?: boolean;
+  /** 점에 마우스를 올리고 뗄 때(목록 강조와 맞추는 용도) */
+  onActiveChange?: (id: string | null) => void;
 };
 
 const SIZE = 600;
@@ -77,19 +79,31 @@ function placeLabel(
   return pick;
 }
 
+/** 점에 마우스를 올리면 뜨는 글: "교대점 · 치과", 조건 밖이면 표시 */
+const tooltipOf = (pt: MapPoint) =>
+  [pt.rank ? `${pt.rank}위` : null, pt.label ?? pt.id, pt.specialty, pt.isDim ? '조건 밖' : null]
+    .filter(Boolean)
+    .join(' · ');
+
 /** 점과 라벨을 지점 상세로 가는 링크로 감싼다. 목록에 같은 링크가 있어 Tab 순서에서는 뺀다. */
 function MaybeLink({
   href,
   label,
+  onHover,
   children,
 }: {
   href?: string;
   label: string;
+  onHover?: (isOver: boolean) => void;
   children: React.ReactNode;
 }) {
-  if (!href) return <g>{children}</g>;
+  const hover = onHover && {
+    onMouseEnter: () => onHover(true),
+    onMouseLeave: () => onHover(false),
+  };
+  if (!href) return <g {...hover}>{children}</g>;
   return (
-    <a href={href} tabIndex={-1} aria-label={`${label} 상세 보기`} className='map-link'>
+    <a href={href} tabIndex={-1} aria-label={`${label} 상세 보기`} className='map-link' {...hover}>
       {children}
     </a>
   );
@@ -106,6 +120,7 @@ export function DistanceMap({
   activeId,
   animateKey,
   shouldSkipCrowdedLabels = false,
+  onActiveChange,
 }: Props) {
   const k = MID / halfKm; // 1km당 픽셀
   const at = (lat: number, lon: number) => {
@@ -116,7 +131,6 @@ export function DistanceMap({
   const lines: number[] = [];
   for (let d = step; d <= halfKm + step; d += step) lines.push(d, -d);
   const legend = [...new Set(points.filter(p => !p.isDim).map(p => p.specialty))].sort();
-  const titleId = `map-${animateKey ?? 'static'}-title`;
 
   const o = origin && { ...at(origin.latitude, origin.longitude), r: 12, label: origin.label };
   const dots = points
@@ -148,10 +162,9 @@ export function DistanceMap({
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role='group'
-        aria-labelledby={titleId}
+        aria-label={title}
         className='block h-auto w-full'
       >
-        <title id={titleId}>{title}</title>
         <rect width={SIZE} height={SIZE} fill='var(--color-field)' />
         <g stroke='var(--color-grid)' strokeWidth='1'>
           {[0, ...lines].map(d => (
@@ -184,7 +197,13 @@ export function DistanceMap({
               const { color } = specialtyStyle(pt.specialty);
               const label = labelOf.get(pt.id);
               return (
-                <MaybeLink key={pt.id} href={pt.href} label={pt.label ?? pt.id}>
+                <MaybeLink
+                  key={pt.id}
+                  href={pt.href}
+                  label={pt.label ?? pt.id}
+                  onHover={onActiveChange && (isOver => onActiveChange(isOver ? pt.id : null))}
+                >
+                  <title>{tooltipOf(pt)}</title>
                   {isActive && (
                     <circle cx={X} cy={Y} r={r + 8} fill='none' stroke={color} strokeWidth='3' />
                   )}

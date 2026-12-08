@@ -273,11 +273,21 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
         <div className='mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12'>
           <div className='lg:order-2'>
             <div className='lg:sticky lg:top-6'>
-              <SearchMap found={lastFound} allClinics={allClinics} activeId={activeId} />
+              <SearchMap
+                found={lastFound}
+                allClinics={allClinics}
+                activeId={activeId}
+                onActive={setActiveId}
+              />
             </div>
           </div>
           <div className='min-w-0 lg:order-1'>
-            <ResultsBody status={status} allClinics={allClinics} onActive={setActiveId} />
+            <ResultsBody
+              status={status}
+              allClinics={allClinics}
+              activeId={activeId}
+              onActive={setActiveId}
+            />
           </div>
         </div>
       </section>
@@ -320,10 +330,12 @@ function SearchMap({
   found,
   allClinics,
   activeId,
+  onActive,
 }: {
   found: Found | null;
   allClinics: ListItem[];
   activeId: string | null;
+  onActive: (id: string | null) => void;
 }) {
   if (found) {
     const { query, results } = found.data;
@@ -355,6 +367,7 @@ function SearchMap({
         radiusKm={query.radiusKm}
         points={points}
         activeId={activeId}
+        onActiveChange={onActive}
         animateKey={animateKey}
       />
     );
@@ -384,6 +397,7 @@ function SearchMap({
         href: c.url,
       }))}
       activeId={activeId}
+      onActiveChange={onActive}
       animateKey='overview'
       shouldSkipCrowdedLabels
     />
@@ -473,10 +487,12 @@ function ResultsHeader({
 function ResultsBody({
   status,
   allClinics,
+  activeId,
   onActive,
 }: {
   status: Status;
   allClinics: ListItem[];
+  activeId: string | null;
   onActive: (id: string | null) => void;
 }) {
   if (status.kind === 'error') return null;
@@ -510,6 +526,7 @@ function ResultsBody({
           <ClinicRow
             key={item.id}
             item={item}
+            isActive={item.id === activeId}
             rank={i + 1}
             shouldShowDistance
             onActive={onActive}
@@ -521,7 +538,7 @@ function ResultsBody({
   return (
     <ul className='divide-y divide-line border-y border-line'>
       {allClinics.map(item => (
-        <ClinicRow key={item.id} item={item} onActive={onActive} />
+        <ClinicRow key={item.id} item={item} isActive={item.id === activeId} onActive={onActive} />
       ))}
     </ul>
   );
@@ -530,20 +547,24 @@ function ResultsBody({
 function ClinicRow({
   item,
   rank,
+  isActive,
   shouldShowDistance,
   onActive,
 }: {
   item: ListItem;
   rank?: number;
+  isActive: boolean;
   shouldShowDistance?: boolean;
   onActive: (id: string | null) => void;
 }) {
   const { color, soft } = specialtyStyle(item.specialty);
   return (
     <li
+      data-active={isActive || undefined}
       className={cn(
-        'grid gap-x-3 py-5 sm:gap-x-4',
-        rank ? 'grid-cols-[44px_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]'
+        'grid gap-x-3 px-3 py-5 transition-colors sm:gap-x-4',
+        rank ? 'grid-cols-[44px_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]',
+        isActive && 'bg-signal-soft'
       )}
       onMouseEnter={() => onActive(item.id)}
       onMouseLeave={() => onActive(null)}
