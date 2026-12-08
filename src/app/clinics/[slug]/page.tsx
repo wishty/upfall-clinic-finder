@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { BranchName } from '@/components/BranchName';
 import { DistanceMap } from '@/components/DistanceMap';
 import { CLINICS, getClinicBySlug } from '@/lib/clinics';
 import { cn } from '@/lib/cn';
@@ -37,7 +38,7 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
   if (!clinic) notFound();
 
   const { weekdays, saturday, sunday } = clinic.openingHours;
-  const { color, soft } = specialtyStyle(clinic.specialty);
+  const { color } = specialtyStyle(clinic.specialty);
   const nearby = CLINICS.filter(c => c.id !== clinic.id)
     .map(c => ({ c, km: haversineKm(clinic.latitude, clinic.longitude, c.latitude, c.longitude) }))
     .sort((a, b) => a.km - b.km || a.c.id.localeCompare(b.c.id));
@@ -62,21 +63,19 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
       </nav>
 
       <header className='mt-5 border-l-8 pl-5' style={{ borderColor: color }}>
-        <h1 className='text-3xl font-bold tracking-tight lg:text-4xl'>{clinic.name}</h1>
-        <p className='mt-3 flex flex-wrap items-center gap-2 text-sm'>
-          <span className='px-2.5 py-1 font-semibold' style={{ background: soft, color }}>
-            {clinic.specialty}
-          </span>
-          <span className='text-quiet'>
-            {clinic.address.city} {clinic.address.district}
-          </span>
+        <h1 className='text-3xl font-bold tracking-tight lg:text-4xl'>
+          <BranchName name={clinic.name} brandClassName='mb-1 text-base tracking-normal' />
+        </h1>
+        <p className='mt-3 text-sm text-quiet'>
+          {clinic.address.city} {clinic.address.district}
         </p>
         <p className='mt-3 text-sm text-sat-ink'>
           과제용 가상 의료기관입니다. 실제 진료·예약 안내가 아닙니다.
         </p>
       </header>
 
-      <dl className='mt-8 grid border-y-2 border-ink sm:grid-cols-3'>
+      <dl className='mt-8 grid border-y-2 border-ink sm:grid-cols-4'>
+        <Fact label='진료과' value={clinic.specialty} color={color} />
         <Fact label='평일(월–금)' value={formatHours(weekdays)} />
         <Fact label='토요일' value={formatHours(saturday)} tone={saturday ? 'sat' : 'off'} />
         <Fact
@@ -183,7 +182,15 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
   );
 }
 
-function Fact({ label, value, tone }: { label: string; value: string; tone?: 'sat' | 'off' }) {
+type FactProps = {
+  label: string;
+  value: string;
+  tone?: 'sat' | 'off';
+  color?: string;
+  soft?: string;
+};
+
+function Fact({ label, value, tone, color }: FactProps) {
   return (
     <div
       className={cn(
@@ -193,6 +200,7 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: 'sa
     >
       <dt className='text-sm text-quiet'>{label}</dt>
       <dd
+        style={color ? { color } : undefined}
         className={cn(
           'mt-1 text-2xl font-bold',
           tone === 'sat' && 'text-sat-ink',

@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { formatDistance } from '@/lib/format';
 import { offsetKm } from '@/lib/plot';
 import { shortName, specialtyStyle } from '@/lib/specialty';
+import { BranchName } from './BranchName';
 import { DistanceMap, type MapPoint } from './DistanceMap';
 
 type Preset = { id: string; label: string; latitude: number; longitude: number };
@@ -568,7 +569,7 @@ function ClinicRow({
       <div className='min-w-0'>
         <h3 className='text-[17px] font-semibold leading-snug'>
           <Link href={item.url} className='hover:text-signal hover:underline'>
-            {item.name}
+            <BranchName name={item.name} brandClassName='text-sm' />
           </Link>
         </h3>
         <p className='mt-1 text-sm text-quiet'>{item.address}</p>
