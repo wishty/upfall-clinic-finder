@@ -16,7 +16,7 @@
 pnpm install
 pnpm dev                 # http://localhost:3000
 pnpm test                # 단위·API 테스트(S1~S6, 데이터 일치 검사) 63개
-pnpm exec playwright test                                         # E2E 18개(390px·1440px), 로컬 빌드 후 실행
+pnpm exec playwright test                                         # E2E 27개(화면 20: 390px·1440px, GEO 7), 로컬 빌드 후 실행
 E2E_BASE_URL=https://upfall-clinic-finder.vercel.app pnpm exec playwright test   # 배포본 대상
 pnpm build && pnpm start # 프로덕션 모드
 ```
