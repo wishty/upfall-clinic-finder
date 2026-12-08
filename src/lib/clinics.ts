@@ -1,4 +1,4 @@
-import raw from "../../data/clinics.json";
+import raw from '../../data/clinics.json';
 
 export type Hours = { opens: string; closes: string } | null;
 
@@ -25,12 +25,12 @@ const data = raw as { notice: string; presets: Preset[]; clinics: Clinic[] };
 export const NOTICE = data.notice;
 export const PRESETS: readonly Preset[] = data.presets;
 export const CLINICS: readonly Clinic[] = data.clinics;
-export const SPECIALTIES: readonly string[] = [...new Set(CLINICS.map((c) => c.specialty))].sort();
+export const SPECIALTIES: readonly string[] = [...new Set(CLINICS.map(c => c.specialty))].sort();
 
 export function getClinicBySlug(slug: string): Clinic | undefined {
-  return CLINICS.find((c) => c.slug === slug);
+  return CLINICS.find(c => c.slug === slug);
 }
 
 export function getPreset(id: string): Preset | undefined {
-  return PRESETS.find((p) => p.id === id);
+  return PRESETS.find(p => p.id === id);
 }

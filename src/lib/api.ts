@@ -1,13 +1,20 @@
-import type { Clinic } from "./clinics";
-import type { SearchInput, SearchResult, ValidationIssue } from "./search";
-import { isOpenOnSaturday } from "./search";
-import { formatHours } from "./format";
+import type { Clinic } from './clinics';
+import { formatHours } from './format';
+import type { SearchInput, SearchResult, ValidationIssue } from './search';
+import { isOpenOnSaturday } from './search';
 
 export type ApiError = { error: { code: string; message: string; issues?: ValidationIssue[] } };
 
 /** 오류 응답. 내부 스택·환경변수는 절대 담지 않는다. */
-export const errorResponse = (status: number, code: string, message: string, issues?: ValidationIssue[]) =>
-  Response.json({ error: { code, message, ...(issues ? { issues } : {}) } } satisfies ApiError, { status });
+export const errorResponse = (
+  status: number,
+  code: string,
+  message: string,
+  issues?: ValidationIssue[]
+) =>
+  Response.json({ error: { code, message, ...(issues ? { issues } : {}) } } satisfies ApiError, {
+    status,
+  });
 
 export const toListItem = ({ clinic, distanceKm }: SearchResult) => ({
   id: clinic.id,

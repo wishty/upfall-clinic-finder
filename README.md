@@ -15,11 +15,15 @@
 ```bash
 pnpm install
 pnpm dev                 # http://localhost:3000
+pnpm verify              # 커밋 전 검사 한 번에: 서식(Biome) · 린트 · 타입 · 단위 테스트
+pnpm format              # 서식 맞추기(한 줄 100자, 작은따옴표)
 pnpm test                # 단위·API 테스트(S1~S6, 데이터 일치 검사) 63개
 pnpm exec playwright test                                         # E2E 27개(화면 20: 390px·1440px, GEO 7), 로컬 빌드 후 실행
 E2E_BASE_URL=https://upfall-clinic-finder.vercel.app pnpm exec playwright test   # 배포본 대상
 pnpm build && pnpm start # 프로덕션 모드
 ```
+
+작업 규칙(사람·AI 공통)은 [AGENTS.md](AGENTS.md)에 있다. Claude Code로 작업하면 끝낼 때 `pnpm verify`가 Stop 훅으로 자동 실행된다(`.claude/settings.json`).
 
 환경변수는 [.env.example](.env.example) 참고. 비밀값은 없습니다(DB·외부 API 미사용).
 

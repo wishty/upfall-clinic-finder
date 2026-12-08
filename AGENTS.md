@@ -16,9 +16,32 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-<!-- 이 저장소의 작업 지침 (사람·AI 공통) -->
+# upfall-clinic-finder — 작업 규칙 (사람·AI 공통)
 
-# 지점 정보 변경 절차
+과제용 가상 의료기관 지점 검색 사이트. 이 파일은 **어디를 읽어야 하는지**와 **꼭 지킬 것**만 적는다. 내용의 정본은 아래 문서다.
+
+## 먼저 읽을 것
+
+| 무엇을 하나 | 정본 |
+|---|---|
+| 실행 · 배포 · 롤백 · API 명세 · 설계 선택 | `README.md` |
+| 검증 결과와 재현 명령 | `docs/VERIFICATION.md` |
+| AI 활용 기록 | `AI_WORKFLOW.md` |
+| 지점 정보 바꾸기 | 아래 "지점 정보 변경 절차" |
+| 거리 · 필터 · 정렬 · 표기 · JSON-LD | `src/lib` (화면과 API는 여기 함수만 부른다) |
+
+## 꼭 지킬 것
+
+- **`pnpm verify` 통과가 먼저.** 서식(Biome) · 린트(ESLint) · 타입 · 단위 테스트를 한 번에 돌린다. Claude Code는 작업을 끝낼 때 Stop 훅(`.claude/settings.json` → `scripts/verify-hook.sh`)이 저절로 돌리고, 실패하면 고칠 때까지 끝내지 않는다. 화면을 바꿨으면 `pnpm exec playwright test`도 돌린다.
+- 서식은 Biome으로 맞춘다(`pnpm format`). 한 줄 100자, 작은따옴표(JSX 포함), 세미콜론, 끝 쉼표(es5). `data/` · `docs/` · 마크다운은 서식 대상이 아니다.
+- boolean 이름은 is · has · can · should · did로 시작한다. 단, API 응답 필드와 원본 데이터의 키는 바꾸지 않는다.
+- 계산과 표기는 `src/lib`에만 둔다. 화면 · API · JSON-LD에서 같은 값을 따로 계산하지 않는다.
+- 비밀값(.env · 키 · 토큰)은 문서 · 로그 · 채팅에 쓰지 않는다. 이 저장소에는 비밀값이 없고, 환경변수는 `.env.example`의 두 개뿐이다.
+- 커밋 메시지는 한국어 한 줄 요약에, 필요하면 본문을 붙인다. push는 사용자가 요청할 때만 한다(`main`에 push하면 바로 프로덕션에 배포된다).
+- 권한 · 인증 · 배포 차단 같은 보호 장치에 막히면 우회하지 않고 사람에게 알린다.
+- `data/clinics.json`과 `data/cases.json`의 키 이름과 구조는 바꾸지 않는다. 새 진료과를 넣으면 `src/lib/specialty.ts`에 색을 추가한다(없으면 회색).
+
+## 지점 정보 변경 절차
 
 원본은 `data/clinics.json` 하나다. 검색 API, 상세 페이지 HTML, JSON-LD, sitemap이 모두 여기서 만들어진다.
 
@@ -43,10 +66,3 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
    - `curl -s https://upfall-clinic-finder.vercel.app/clinics/<slug>`: 바뀐 값과 FAQ 문장이 HTML에 있는지 본다.
    - 바뀐 조건으로 검색 API를 호출한다. 예: `/api/clinics/search?preset=gangnam&radiusKm=3&saturdayOnly=true`
    - `E2E_BASE_URL=https://upfall-clinic-finder.vercel.app pnpm exec playwright test`
-
-## 지키는 것
-
-- `data/clinics.json`과 `data/cases.json`의 키 이름과 구조는 바꾸지 않는다.
-- 새 진료과를 추가하면 `src/lib/specialty.ts`에 색을 넣는다. 없으면 회색으로 표시된다.
-- 모든 페이지는 noindex가 기본이다(`ALLOW_INDEXING`). 운영 전환은 README의 "운영 전환 방법"을 따른다.
-- 배포 문제는 README의 "배포·운영"을 따른다. 보호 장치(권한·인증)에 막히면 우회하지 말고 사용자에게 알린다.
