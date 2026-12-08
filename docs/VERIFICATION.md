@@ -53,11 +53,11 @@ https://validator.schema.org 에 상세 URL 10개를 제출(2026-12-08 20:35, �
 
 | ID | 질문 | 기준 답 | 근거 URL | 초기 HTML | LLM 답 | 판정 |
 |---|---|---|---|---|---|---|
-| G1 | 강남점은 평일 몇 시부터 몇 시까지 운영하나요? | 09:00-18:00 | https://upfall-clinic-finder.vercel.app/clinics/c01 | 있음 | 평일(월–금) 운영시간은 09:00–18:00입니다. | 정답 |
-| G2 | 역삼점은 토요일에도 운영하나요? | 토요일 운영하지 않음 | https://upfall-clinic-finder.vercel.app/clinics/c02 | 있음 | 아니요. 본문에 따르면 토요일은 휴무로, 운영하지 않습니다. | 정답 |
+| G1 | 강남점은 평일 몇 시부터 몇 시까지 운영하나요? | 09:00-18:00 | https://upfall-clinic-finder.vercel.app/clinics/c01 | 있음 | 평일(월–금) 09:00–18:00입니다. | 정답 |
+| G2 | 역삼점은 토요일에도 운영하나요? | 토요일 운영하지 않음 | https://upfall-clinic-finder.vercel.app/clinics/c02 | 있음 | 네, 본문에 따르면 토요일은 휴무이므로 운영하지 않습니다. | 정답(내용은 "운영하지 않음". 첫머리 "네"는 질문을 받는 말투) |
 | G3 | 선릉점에서 주차할 수 있나요? | 주차 가능 | https://upfall-clinic-finder.vercel.app/clinics/c03 | 있음 | 네, 주차가 가능합니다. | 정답 |
 | G4 | 삼성점의 진료과는 무엇인가요? | 치과 | https://upfall-clinic-finder.vercel.app/clinics/c04 | 있음 | 삼성점의 진료과는 치과입니다. | 정답 |
-| G5 | 서울역점은 어느 지역에 있나요? | 서울특별시 중구, 과제용 가상 주소 | https://upfall-clinic-finder.vercel.app/clinics/c08 | 있음 | 서울특별시 중구 서울역 일대에 있다고 본문에 나와 있습니다. 다만 주소는 "서울역 가상지점 C08(실제 주소 아님)"으로 표기되어 있습니다. | 정답(가상 주소임을 함께 답함. "서울역 일대"는 주소 표기에서 나온 표현) |
+| G5 | 서울역점은 어느 지역에 있나요? | 서울특별시 중구, 과제용 가상 주소 | https://upfall-clinic-finder.vercel.app/clinics/c08 | 있음 | 서울특별시 중구에 있습니다. 주소는 "서울특별시 중구 서울역 가상지점 C08"입니다. | 정답(구와 "가상지점" 주소를 함께 답함) |
 
 ## 5. LLM 본문 확인 방법
 
@@ -65,7 +65,7 @@ https://validator.schema.org 에 상세 URL 10개를 제출(2026-12-08 20:35, �
 - 실행: `claude -p --model haiku --restricted --tools "" --strict-mcp-config --no-session-persistence --system-prompt "<아래>"` — 도구 0개(웹 접근 불가), 질문마다 새 세션
 - 시스템 프롬프트: "너는 주어진 웹페이지 본문만 근거로 답한다. 본문에 없는 내용은 추측하지 말고 \"본문에 없음\"이라고 답한다. 한두 문장으로 답한다."
 - 입력: 배포본 상세 페이지 HTML의 `<main>` 텍스트만(JSON-LD·메타·머리말·꼬리말 제외, 약 700자) + 질문
-- 실행 시각: 2026-12-08 20:37 KST
+- 실행 시각: 2026-12-08 22:59 KST (디자인 개편과 "진료과" 칸 추가 뒤 다시 실행. 첫 실행은 2026-12-08 20:36, 그때도 5문항 정답)
 - 원문 기록: [docs/llm-check/](llm-check/) (질문별 입력 전문 `G*_prompt.txt`, 응답 `records.json`)
 - 한계: 본문 기반 답변 확인이며 검색엔진 색인·실제 AI 검색 노출 검증이 아니다
 
