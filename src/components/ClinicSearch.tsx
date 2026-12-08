@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ListItem, SearchResponse } from "@/lib/api";
 import { formatDistance } from "@/lib/format";
 
@@ -37,12 +37,26 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [geoError, setGeoError] = useState<string | null>(null);
   const lastQuery = useRef<LastQuery | null>(null);
+  const revealPending = useRef(false);
   const geoErrorId = useId();
+
+  // 모바일에서는 결과가 긴 검색 폼 아래에 있어 버튼을 눌러도 변화가 안 보인다.
+  // 검색이 끝나면 결과 제목으로 포커스를 옮기고, 화면 밖이면 그 위치까지 스크롤한다.
+  useEffect(() => {
+    if (!revealPending.current || (status.kind !== "success" && status.kind !== "error")) return;
+    revealPending.current = false;
+    const heading = document.getElementById("results-heading");
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    const { top } = heading.getBoundingClientRect();
+    if (top < 0 || top > window.innerHeight - 120) heading.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [status]);
 
   // 위치 권한이 없을 때 기준 위치 선택으로 바로 옮겨 갈 수 있게 포커스를 보낸다.
   const focusFirstPreset = () => document.getElementById(`origin-${presets[0].id}`)?.focus();
 
   async function runSearch({ qs, originLabel }: LastQuery) {
+    revealPending.current = true;
     setStatus({ kind: "loading" });
     try {
       const res = await fetch(`/api/clinics/search?${qs}`, { cache: "no-store" });
@@ -223,7 +237,7 @@ function Results({ status, allClinics, onRetry }: { status: Status; allClinics: 
   if (status.kind === "error") {
     return (
       <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-5">
-        <h2 id="results-heading" className="font-semibold text-danger">
+        <h2 id="results-heading" tabIndex={-1} className="font-semibold text-danger outline-none">
           {status.message}
         </h2>
         {status.retryable ? (
@@ -260,7 +274,7 @@ function Results({ status, allClinics, onRetry }: { status: Status; allClinics: 
     const conditions = [`${query.radiusKm}km 이내`, query.specialty ?? "전체 진료과", ...(query.saturdayOnly ? ["토요일 운영"] : [])].join(" · ");
     return (
       <div>
-        <h2 id="results-heading" className="text-lg font-semibold" aria-live="polite">
+        <h2 id="results-heading" tabIndex={-1} className="scroll-mt-4 text-lg font-semibold outline-none" aria-live="polite">
           {status.originLabel} 기준 {count > 0 ? `${count}곳, 가까운 순` : "조건에 맞는 지점 없음"}
         </h2>
         <p className="mt-1 text-sm text-muted">{conditions}</p>

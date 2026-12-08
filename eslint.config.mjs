@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vercel CLI 빌드 산출물, Playwright 결과물
+    ".vercel/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 
