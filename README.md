@@ -212,4 +212,5 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
 | 21:13–21:26 | 디자인 반려 → 개편(거리 개략도·안내판 색 체계·목록 위계), 재검증 |
 | 21:26–21:31 | 기준점과 지점 구분(안내 문구·출발점 라벨) |
 | 21:52–21:56 | AI·사람 공통 작업 지침(AGENTS.md), Claude Code 변경 리허설, GEO 검사 기준 문구를 데이터에서 생성 |
-| **합계** | **약 1시간 40분** |
+| 22:20–22:29 | 코드 규칙 정리: Biome 서식, `pnpm verify`, Claude Code Stop 훅, 한 줄 100칸 검사 |
+| **합계** | **약 1시간 50분** |
