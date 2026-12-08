@@ -8,7 +8,8 @@ test.beforeEach(() =>
 );
 
 // 공통 질문 G1~G5: 기준 답이 근거 페이지의 초기 HTML에 그대로 있는가.
-// 기준 문구는 원본 데이터에서 만든다. 지점 정보가 바뀌어도 이 검사가 옛 문구를 붙들지 않게 하려는 것이다.
+// 기준 문구는 원본 데이터에서 만든다.
+// 지점 정보가 바뀌어도 이 검사가 옛 문구를 붙들지 않게 하려는 것이다.
 type Clinic = (typeof data.clinics)[number];
 const clinicById = (id: string) => data.clinics.find(c => c.id === id)!;
 const hours = (h: { opens: string; closes: string } | null) =>

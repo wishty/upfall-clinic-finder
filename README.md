@@ -15,7 +15,7 @@
 ```bash
 pnpm install
 pnpm dev                 # http://localhost:3000
-pnpm verify              # 커밋 전 검사 한 번에: 서식(Biome) · 린트 · 타입 · 단위 테스트
+pnpm verify              # 커밋 전 검사 한 번에: 서식(Biome) · 한 줄 100칸 · 린트 · 타입 · 단위 테스트
 pnpm format              # 서식 맞추기(한 줄 100자, 작은따옴표)
 pnpm test                # 단위·API 테스트(S1~S6, 데이터 일치 검사) 63개
 pnpm exec playwright test                                         # E2E 27개(화면 20: 390px·1440px, GEO 7), 로컬 빌드 후 실행

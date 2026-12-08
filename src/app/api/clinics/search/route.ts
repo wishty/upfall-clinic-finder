@@ -4,7 +4,8 @@ import { parseSearchParams, searchClinics } from '@/lib/search';
 // GET /api/clinics/search?preset=gangnam&radiusKm=3&specialty=내과&saturdayOnly=true
 // GET /api/clinics/search?latitude=37.49&longitude=127.02&radiusKm=5
 export async function GET(request: Request) {
-  // 요청 URL을 읽으므로 빌드 때 미리 만들지 않고 요청마다 실행된다(try 밖에 둬야 Next.js가 이를 감지한다).
+  // 요청 URL을 읽으므로 빌드 때 미리 만들지 않고 요청마다 실행된다.
+  // try 밖에 둬야 Next.js가 이를 감지한다.
   const { searchParams } = new URL(request.url);
   try {
     const parsed = parseSearchParams(searchParams);

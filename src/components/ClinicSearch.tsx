@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import type { ListItem, SearchResponse } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { formatDistance } from '@/lib/format';
 import { offsetKm } from '@/lib/plot';
 import { shortName, specialtyStyle } from '@/lib/specialty';
@@ -29,6 +30,7 @@ type Status =
 type LastQuery = { qs: string; originLabel: string };
 
 const CURRENT = 'current';
+const PICK_PRESET = '기준 위치를 골라 다시 검색해 주세요.';
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) =>
@@ -119,8 +121,8 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
         const denied = (err as GeolocationPositionError).code === 1;
         setGeoError(
           denied
-            ? '위치 권한이 거절되어 현재 위치를 쓸 수 없습니다. 기준 위치를 골라 다시 검색해 주세요.'
-            : '현재 위치를 확인하지 못했습니다. 기준 위치를 골라 다시 검색해 주세요.'
+            ? `위치 권한이 거절되어 현재 위치를 쓸 수 없습니다. ${PICK_PRESET}`
+            : `현재 위치를 확인하지 못했습니다. ${PICK_PRESET}`
         );
         setStatus(prev.kind === 'locating' ? { kind: 'idle' } : prev);
         focusFirstPreset();
@@ -171,7 +173,10 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
               <p
                 id={geoErrorId}
                 role='alert'
-                className='mt-3 border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger'
+                className={cn(
+                  'mt-3 border-l-4 border-danger bg-danger-soft',
+                  'px-3 py-2 text-sm text-danger'
+                )}
               >
                 {geoError}
               </p>
@@ -200,7 +205,13 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
           </fieldset>
         </div>
 
-        <div className='mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end lg:grid-cols-[260px_auto_1fr]'>
+        <div
+          className={cn(
+            'mt-6 grid gap-4',
+            'sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end',
+            'lg:grid-cols-[260px_auto_1fr]'
+          )}
+        >
           <div>
             <label htmlFor='specialty' className='text-sm font-semibold'>
               진료과
@@ -220,7 +231,12 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
             </select>
           </div>
 
-          <label className='flex h-11 cursor-pointer items-center gap-3 border-2 border-line px-3 text-sm font-semibold has-checked:border-sat has-checked:bg-sat-soft'>
+          <label
+            className={cn(
+              'flex h-11 cursor-pointer items-center gap-3 px-3 text-sm font-semibold',
+              'border-2 border-line has-checked:border-sat has-checked:bg-sat-soft'
+            )}
+          >
             <input
               type='checkbox'
               checked={saturdayOnly}
@@ -233,7 +249,11 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
           <button
             type='submit'
             disabled={isBusy}
-            className='h-12 bg-signal px-8 text-base font-semibold text-white hover:bg-signal-dark disabled:cursor-wait disabled:opacity-70 sm:col-span-2 lg:col-span-1 lg:justify-self-end'
+            className={cn(
+              'h-12 px-8 text-base font-semibold text-white',
+              'bg-signal hover:bg-signal-dark disabled:cursor-wait disabled:opacity-70',
+              'sm:col-span-2 lg:col-span-1 lg:justify-self-end'
+            )}
           >
             {status.kind === 'locating'
               ? '현재 위치 확인 중…'
@@ -278,14 +298,23 @@ function Choice(props: {
   label: string;
 }) {
   return (
-    <label className='flex h-11 cursor-pointer items-center justify-center gap-2 border-2 border-line bg-white px-2 text-sm font-medium has-checked:border-ink has-checked:bg-ink has-checked:text-white'>
+    <label
+      className={cn(
+        'flex h-11 cursor-pointer items-center justify-center gap-2 px-2 text-sm font-medium',
+        'border-2 border-line bg-white',
+        'has-checked:border-ink has-checked:bg-ink has-checked:text-white'
+      )}
+    >
       <input
         id={props.id}
         type='radio'
         name={props.name}
         checked={props.isChecked}
         onChange={props.onChange}
-        className='size-3.5 shrink-0 appearance-none rounded-full border-2 border-current checked:border-[4px] checked:bg-ink'
+        className={cn(
+          'size-3.5 shrink-0 appearance-none rounded-full border-2 border-current',
+          'checked:border-[4px] checked:bg-ink'
+        )}
       />
       <span>{props.label}</span>
     </label>
@@ -315,9 +344,13 @@ function SearchMap({
       rank: rank.get(c.id),
       isDim: !rank.has(c.id),
     }));
+    const area = `${found.originLabel}에서 ${query.radiusKm}km 안`;
+    const title = `${area} 지점 ${results.length}곳의 위치 개략도`;
+    const { latitude, longitude } = query.origin;
+    const animateKey = [latitude, longitude, query.radiusKm, ...results.map(r => r.id)].join(',');
     return (
       <DistanceMap
-        title={`${found.originLabel}에서 ${query.radiusKm}km 안 지점 ${results.length}곳의 위치 개략도`}
+        title={title}
         center={query.origin}
         halfKm={Math.max(query.radiusKm * 1.2, 1.4)}
         origin={{
@@ -328,7 +361,7 @@ function SearchMap({
         radiusKm={query.radiusKm}
         points={points}
         activeId={activeId}
-        animateKey={`${query.origin.latitude},${query.origin.longitude},${query.radiusKm},${results.map(r => r.id).join('')}`}
+        animateKey={animateKey}
       />
     );
   }
@@ -386,7 +419,10 @@ function ResultsHeader({
             <button
               type='button'
               onClick={onRetry}
-              className='mt-4 border-2 border-danger bg-white px-4 py-2 text-sm font-semibold text-danger hover:bg-danger-soft'
+              className={cn(
+                'mt-4 border-2 border-danger bg-white px-4 py-2',
+                'text-sm font-semibold text-danger hover:bg-danger-soft'
+              )}
             >
               다시 시도
             </button>

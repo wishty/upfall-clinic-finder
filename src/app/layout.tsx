@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { IBM_Plex_Sans_KR } from 'next/font/google';
 import Link from 'next/link';
 import { NOTICE } from '@/lib/clinics';
+import { cn } from '@/lib/cn';
 import { ALLOW_INDEXING, SITE_NAME, SITE_URL } from '@/lib/site';
 import './globals.css';
 
@@ -25,7 +26,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className='flex min-h-full flex-col'>
         <a
           href='#main'
-          className='sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2'
+          className={cn(
+            'sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4',
+            'focus:z-50 focus:bg-white focus:px-4 focus:py-2'
+          )}
         >
           본문으로 건너뛰기
         </a>

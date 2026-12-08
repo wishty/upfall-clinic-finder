@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DistanceMap } from '@/components/DistanceMap';
 import { CLINICS, getClinicBySlug } from '@/lib/clinics';
+import { cn } from '@/lib/cn';
 import { describeClinic, formatDistance, formatHours, parkingLabel } from '@/lib/format';
 import { haversineKm } from '@/lib/geo';
 import { clinicJsonLd, serializeJsonLd } from '@/lib/jsonld';
@@ -184,10 +185,19 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
 
 function Fact({ label, value, tone }: { label: string; value: string; tone?: 'sat' | 'off' }) {
   return (
-    <div className='border-line px-1 py-5 not-first:border-t sm:px-6 sm:not-first:border-l sm:not-first:border-t-0 sm:first:pl-0'>
+    <div
+      className={cn(
+        'border-line px-1 py-5 not-first:border-t',
+        'sm:px-6 sm:first:pl-0 sm:not-first:border-l sm:not-first:border-t-0'
+      )}
+    >
       <dt className='text-sm text-quiet'>{label}</dt>
       <dd
-        className={`mt-1 text-2xl font-bold ${tone === 'sat' ? 'text-sat-ink' : tone === 'off' ? 'text-quiet' : ''}`}
+        className={cn(
+          'mt-1 text-2xl font-bold',
+          tone === 'sat' && 'text-sat-ink',
+          tone === 'off' && 'text-quiet'
+        )}
       >
         {value}
       </dd>

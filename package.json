@@ -11,7 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "biome check --write .",
     "format:check": "biome check .",
-    "verify": "pnpm -s format:check && pnpm -s lint && pnpm -s typecheck && pnpm -s test"
+    "verify": "pnpm -s format:check && pnpm -s line-width && pnpm -s lint && pnpm -s typecheck && pnpm -s test",
+    "line-width": "node scripts/line-width.mjs"
   },
   "dependencies": {
     "next": "16.5.1",

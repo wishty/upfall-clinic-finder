@@ -34,6 +34,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - **`pnpm verify` 통과가 먼저.** 서식(Biome) · 린트(ESLint) · 타입 · 단위 테스트를 한 번에 돌린다. Claude Code는 작업을 끝낼 때 Stop 훅(`.claude/settings.json` → `scripts/verify-hook.sh`)이 저절로 돌리고, 실패하면 고칠 때까지 끝내지 않는다. 화면을 바꿨으면 `pnpm exec playwright test`도 돌린다.
 - 서식은 Biome으로 맞춘다(`pnpm format`). 한 줄 100자, 작은따옴표(JSX 포함), 세미콜론, 끝 쉼표(es5). `data/` · `docs/` · 마크다운은 서식 대상이 아니다.
+- 한 줄 100칸은 `pnpm line-width`가 따로 검사한다(한글은 2칸). Biome가 쪼개지 못하는 긴 클래스는 `cn()`(`src/lib/cn.ts`)으로 역할별 줄을 나누고, 긴 문장은 배열 `join`이나 상수로 나눈다.
 - boolean 이름은 is · has · can · should · did로 시작한다. 단, API 응답 필드와 원본 데이터의 키는 바꾸지 않는다.
 - 계산과 표기는 `src/lib`에만 둔다. 화면 · API · JSON-LD에서 같은 값을 따로 계산하지 않는다.
 - 비밀값(.env · 키 · 토큰)은 문서 · 로그 · 채팅에 쓰지 않는다. 이 저장소에는 비밀값이 없고, 환경변수는 `.env.example`의 두 개뿐이다.

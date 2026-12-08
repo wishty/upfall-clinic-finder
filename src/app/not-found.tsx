@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cn } from '@/lib/cn';
 
 export default function NotFound() {
   return (
@@ -9,7 +10,10 @@ export default function NotFound() {
       </p>
       <Link
         href='/'
-        className='mt-6 inline-block bg-signal px-6 py-3 font-semibold text-white hover:bg-signal-dark'
+        className={cn(
+          'mt-6 inline-block px-6 py-3 font-semibold text-white',
+          'bg-signal hover:bg-signal-dark'
+        )}
       >
         지점 찾기로 가기
       </Link>

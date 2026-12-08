@@ -6,8 +6,10 @@ import { RADIUS_OPTIONS } from '@/lib/search';
 
 export const metadata: Metadata = {
   title: { absolute: '가까운 지점 찾기 · 업폴 데모클리닉 (가상)' },
-  description:
-    '현재 위치나 강남·서울역·홍대 기준점에서 반경·진료과·토요일 운영 조건으로 가까운 업폴 데모클리닉(가상) 지점을 찾습니다.',
+  description: [
+    '현재 위치나 강남·서울역·홍대 기준점에서 반경·진료과·토요일 운영 조건으로',
+    '가까운 업폴 데모클리닉(가상) 지점을 찾습니다.',
+  ].join(' '),
   alternates: { canonical: '/' },
 };
 

@@ -6,7 +6,10 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const spec = (dayOfWeek: string | string[], h: Hours) =>
   h ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek, opens: h.opens, closes: h.closes }] : [];
 
-/** MedicalClinic JSON-LD. 화면에 실제로 보이는 필드만 담는다(이름·주소·좌표·진료과·운영시간·주차·URL). */
+/**
+ * MedicalClinic JSON-LD. 화면에 실제로 보이는 필드만 담는다.
+ * (이름·주소·좌표·진료과·운영시간·주차·URL)
+ */
 export function clinicJsonLd(c: Clinic) {
   const url = absoluteUrl(clinicPath(c.slug));
   return {

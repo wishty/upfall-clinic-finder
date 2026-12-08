@@ -9,5 +9,12 @@ export const formatDistance = (km: number) =>
 export const parkingLabel = (parking: boolean) => (parking ? '주차 가능' : '주차 불가');
 
 /** 상세 페이지 meta description. 데이터에서 만들어 화면과 어긋나지 않게 한다. */
-export const describeClinic = (c: Clinic) =>
-  `${c.name}: ${c.address.city} ${c.address.district}, ${c.specialty}. 평일 ${formatHours(c.openingHours.weekdays)}, 토요일 ${formatHours(c.openingHours.saturday)}, ${parkingLabel(c.parking)}. 과제용 가상 의료기관입니다.`;
+export function describeClinic(c: Clinic) {
+  const { city, district } = c.address;
+  const { weekdays, saturday } = c.openingHours;
+  return [
+    `${c.name}: ${city} ${district}, ${c.specialty}.`,
+    `평일 ${formatHours(weekdays)}, 토요일 ${formatHours(saturday)}, ${parkingLabel(c.parking)}.`,
+    '과제용 가상 의료기관입니다.',
+  ].join(' ');
+}

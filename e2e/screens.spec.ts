@@ -106,9 +106,8 @@ test('S6 없는 지점 상세 페이지는 404', async ({ page }) => {
   await shot(page, '07-not-found');
 });
 
-test('검색 후 결과 제목이 화면 안에 보이고 포커스를 받는다(모바일에서 폼 아래로 밀리지 않게)', async ({
-  page,
-}) => {
+// 모바일에서는 결과가 검색 조건 아래로 밀려 있어, 검색 후 결과로 옮겨 가야 한다.
+test('검색 후 결과 제목이 화면 안에 보이고 포커스를 받는다', async ({ page }) => {
   await page.goto('/');
   await search(page);
   await expect(resultsHeading(page)).toContainText('가까운 순');
