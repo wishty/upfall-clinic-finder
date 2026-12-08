@@ -91,6 +91,7 @@ export function DistanceMap({
   const step = halfKm <= 6 ? 1 : 2;
   const lines: number[] = [];
   for (let d = step; d <= halfKm + step; d += step) lines.push(d, -d);
+  const legend = [...new Set(points.filter(p => !p.isDim).map(p => p.specialty))].sort();
   const titleId = `map-${animateKey ?? 'static'}-title`;
 
   const o = origin && { ...at(origin.latitude, origin.longitude), label: origin.label };
@@ -256,8 +257,22 @@ export function DistanceMap({
           </text>
         </g>
       </svg>
-      <figcaption className='mt-2 text-xs text-quiet'>
-        좌표로 그린 거리 개략도입니다. 실제 지도가 아닙니다.
+      <figcaption className='mt-2 grid gap-1.5 text-xs text-quiet'>
+        {legend.length > 1 && (
+          <ul className='flex flex-wrap gap-x-3 gap-y-1' aria-label='점 색의 뜻'>
+            {legend.map(s => (
+              <li key={s} className='flex items-center gap-1.5'>
+                <span
+                  aria-hidden='true'
+                  className='size-2.5 rounded-full'
+                  style={{ background: specialtyStyle(s).color }}
+                />
+                {s}
+              </li>
+            ))}
+          </ul>
+        )}
+        <span>좌표로 그린 거리 개략도입니다. 실제 지도가 아닙니다.</span>
       </figcaption>
     </figure>
   );

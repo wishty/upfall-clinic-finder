@@ -9,7 +9,7 @@ import { describeClinic, formatDistance, formatHours, parkingLabel } from '@/lib
 import { haversineKm } from '@/lib/geo';
 import { clinicJsonLd, serializeJsonLd } from '@/lib/jsonld';
 import { clinicPath } from '@/lib/site';
-import { shortName, specialtyStyle } from '@/lib/specialty';
+import { shortName, specialtyStyle, splitName } from '@/lib/specialty';
 
 // 10개 지점 상세를 빌드 때 정적 HTML로 만든다(JS 실행 전에도 내용이 보이게).
 // 그 밖의 경로(/clinics/c99 등)는 렌더링하지 않고 바로 404.
@@ -58,7 +58,7 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
             </Link>
             <span aria-hidden='true'> › </span>
           </li>
-          <li aria-current='page'>{clinic.name}</li>
+          <li aria-current='page'>{splitName(clinic.name).branch}</li>
         </ol>
       </nav>
 
@@ -68,9 +68,6 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
         </h1>
         <p className='mt-3 text-sm text-quiet'>
           {clinic.address.city} {clinic.address.district}
-        </p>
-        <p className='mt-3 text-sm text-sat-ink'>
-          과제용 가상 의료기관입니다. 실제 진료·예약 안내가 아닙니다.
         </p>
       </header>
 
@@ -162,14 +159,10 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
                     href={clinicPath(c.slug)}
                     className='flex items-center gap-3 py-2.5 hover:bg-field'
                   >
-                    <span
-                      aria-hidden='true'
-                      className='size-2.5 shrink-0'
-                      style={{ background: specialtyStyle(c.specialty).color }}
-                    />
-                    <span className='min-w-0 flex-1'>{c.name}</span>
-                    <span className='shrink-0 text-quiet'>
-                      {c.specialty}, {formatDistance(km)}
+                    <span className='min-w-0 flex-1 font-medium'>{shortName(c.name)}</span>
+                    <SpecialtyTag specialty={c.specialty} />
+                    <span className='w-16 shrink-0 text-right text-quiet'>
+                      {formatDistance(km)}
                     </span>
                   </Link>
                 </li>
@@ -187,7 +180,6 @@ type FactProps = {
   value: string;
   tone?: 'sat' | 'off';
   color?: string;
-  soft?: string;
 };
 
 function Fact({ label, value, tone, color }: FactProps) {
@@ -223,5 +215,17 @@ function HoursRow({ day, value }: { day: string; value: string }) {
         {value}
       </td>
     </tr>
+  );
+}
+
+function SpecialtyTag({ specialty }: { specialty: string }) {
+  const { color, soft } = specialtyStyle(specialty);
+  return (
+    <span
+      className='shrink-0 px-2 py-0.5 text-xs font-semibold'
+      style={{ background: soft, color }}
+    >
+      {specialty}
+    </span>
   );
 }

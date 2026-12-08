@@ -7,7 +7,6 @@ import { cn } from '@/lib/cn';
 import { formatDistance } from '@/lib/format';
 import { offsetKm } from '@/lib/plot';
 import { shortName, specialtyStyle } from '@/lib/specialty';
-import { BranchName } from './BranchName';
 import { DistanceMap, type MapPoint } from './DistanceMap';
 
 type Preset = { id: string; label: string; latitude: number; longitude: number };
@@ -471,7 +470,7 @@ function ResultsHeader({
         전체 지점 {total}곳
       </h2>
       <p className='mt-1 text-sm text-quiet'>
-        검색하면 고른 위치에서 가까운 순으로 다시 정렬됩니다. 왼쪽 네모의 색과 글자는 진료과입니다.
+        검색하면 고른 위치에서 가까운 순으로 다시 정렬됩니다.
       </p>
     </div>
   );
@@ -517,7 +516,7 @@ function ResultsBody({
           <ClinicRow
             key={item.id}
             item={item}
-            badge={String(i + 1)}
+            rank={i + 1}
             shouldShowDistance
             onActive={onActive}
           />
@@ -528,12 +527,7 @@ function ResultsBody({
   return (
     <ul className='divide-y divide-line border-y border-line'>
       {allClinics.map(item => (
-        <ClinicRow
-          key={item.id}
-          item={item}
-          badge={item.specialty.slice(0, 1)}
-          onActive={onActive}
-        />
+        <ClinicRow key={item.id} item={item} onActive={onActive} />
       ))}
     </ul>
   );
@@ -541,53 +535,62 @@ function ResultsBody({
 
 function ClinicRow({
   item,
-  badge,
+  rank,
   shouldShowDistance,
   onActive,
 }: {
   item: ListItem;
-  badge: string;
+  rank?: number;
   shouldShowDistance?: boolean;
   onActive: (id: string | null) => void;
 }) {
   const { color, soft } = specialtyStyle(item.specialty);
   return (
     <li
-      className='grid grid-cols-[44px_minmax(0,1fr)_auto] gap-x-3 py-5 sm:gap-x-4'
+      className={cn(
+        'grid gap-x-3 py-5 sm:gap-x-4',
+        rank ? 'grid-cols-[44px_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]'
+      )}
       onMouseEnter={() => onActive(item.id)}
       onMouseLeave={() => onActive(null)}
       onFocus={() => onActive(item.id)}
       onBlur={() => onActive(null)}
     >
-      <span
-        aria-hidden='true'
-        className='grid size-11 place-items-center text-lg font-bold text-white'
-        style={{ background: color }}
-      >
-        {badge}
-      </span>
+      {rank && (
+        <span
+          aria-hidden='true'
+          className='grid size-11 place-items-center text-lg font-bold text-white'
+          style={{ background: color }}
+        >
+          {rank}
+        </span>
+      )}
       <div className='min-w-0'>
-        <h3 className='text-[17px] font-semibold leading-snug'>
-          <Link href={item.url} className='hover:text-signal hover:underline'>
-            <BranchName name={item.name} brandClassName='text-sm' />
-          </Link>
-        </h3>
-        <p className='mt-1 text-sm text-quiet'>{item.address}</p>
-        <ul className='mt-2.5 flex flex-wrap gap-1.5 text-[13px] font-medium'>
-          <li className='px-2 py-0.5' style={{ background: soft, color }}>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+          <h3 className='text-lg font-semibold leading-snug'>
+            <Link href={item.url} className='hover:text-signal hover:underline'>
+              {shortName(item.name)}
+            </Link>
+          </h3>
+          <span
+            className='px-2 py-0.5 text-[13px] font-semibold'
+            style={{ background: soft, color }}
+          >
             {item.specialty}
-          </li>
+          </span>
+        </div>
+        <ul className='mt-2 flex flex-wrap items-center gap-1.5 text-[13px] font-medium'>
+          <li className='pr-1 text-quiet'>{item.district}</li>
           <li className='bg-field px-2 py-0.5'>평일 {item.weekdayHours}</li>
           <li
-            className={
-              item.saturdayOpen
-                ? 'bg-sat-soft px-2 py-0.5 text-sat-ink'
-                : 'bg-field px-2 py-0.5 text-quiet'
-            }
+            className={cn(
+              'px-2 py-0.5',
+              item.saturdayOpen ? 'bg-sat-soft text-sat-ink' : 'bg-field text-quiet'
+            )}
           >
             {item.saturdayOpen ? `토 ${item.saturdayHours}` : '토 휴무'}
           </li>
-          <li className={item.parking ? 'bg-field px-2 py-0.5' : 'bg-field px-2 py-0.5 text-quiet'}>
+          <li className={cn('bg-field px-2 py-0.5', !item.parking && 'text-quiet')}>
             {item.parking ? '주차 가능' : '주차 불가'}
           </li>
         </ul>

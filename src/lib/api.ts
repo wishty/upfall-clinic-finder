@@ -22,6 +22,7 @@ export const toListItem = ({ clinic, distanceKm }: SearchResult) => ({
   name: clinic.name,
   specialty: clinic.specialty,
   address: clinic.address.display,
+  district: clinic.address.district,
   latitude: clinic.latitude,
   longitude: clinic.longitude,
   distanceKm: Math.round(distanceKm * 10000) / 10000,

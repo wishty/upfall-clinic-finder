@@ -25,13 +25,7 @@ test('S1 강남 3km: 5곳 가까운 순', async ({ page }) => {
   await search(page);
   await expect(resultsHeading(page)).toHaveText('강남 기준점 기준 5곳, 가까운 순');
   const names = await page.locator('ol h3 a').allTextContents();
-  expect(names.map(n => n.match(/데모클리닉 (\S+점)/)?.[1])).toEqual([
-    '강남점',
-    '역삼점',
-    '교대점',
-    '서초점',
-    '선릉점',
-  ]);
+  expect(names).toEqual(['강남점', '역삼점', '교대점', '서초점', '선릉점']);
   await shot(page, '02-results');
 });
 
