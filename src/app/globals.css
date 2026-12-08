@@ -47,6 +47,15 @@ body {
 .map-label-strong {
   font-weight: 700;
 }
+.map-link {
+  cursor: pointer;
+}
+.map-link:hover .map-dot {
+  stroke: var(--color-ink);
+}
+.map-link:hover .map-label {
+  text-decoration: underline;
+}
 .map-rank {
   font-size: 20px;
   font-weight: 700;

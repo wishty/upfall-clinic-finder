@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import type { ListItem, SearchResponse } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatDistance } from '@/lib/format';
-import { offsetKm } from '@/lib/plot';
+import { fromOffsetKm, offsetKm } from '@/lib/plot';
 import { shortName, specialtyStyle } from '@/lib/specialty';
 import { DistanceMap, type MapPoint } from './DistanceMap';
 
@@ -343,6 +343,7 @@ function SearchMap({
       specialty: c.specialty,
       rank: rank.get(c.id),
       isDim: !rank.has(c.id),
+      href: c.url,
     }));
     const area = `${found.originLabel}에서 ${query.radiusKm}km 안`;
     const title = `${area} 지점 ${results.length}곳의 위치 개략도`;
@@ -365,33 +366,33 @@ function SearchMap({
       />
     );
   }
-  // 검색 전: 전체 지점과 기준점 3곳을 한눈에
-  const all = [...allClinics, ...presets];
-  const center = {
-    latitude: all.reduce((s, p) => s + p.latitude, 0) / all.length,
-    longitude: all.reduce((s, p) => s + p.longitude, 0) / all.length,
-  };
-  const half =
-    Math.max(
-      ...all.map(p => {
-        const { x, y } = offsetKm(p.latitude, p.longitude, center.latitude, center.longitude);
-        return Math.max(Math.abs(x), Math.abs(y));
-      })
-    ) + 2;
+  // 검색 전: 지점 10곳 전체. 점이 몰린 곳은 라벨을 생략하고,
+  // 목록에 마우스를 올리면 그 지점 이름이 뜬다.
+  const lat0 = allClinics[0].latitude;
+  const lon0 = allClinics[0].longitude;
+  const xy = allClinics.map(c => offsetKm(c.latitude, c.longitude, lat0, lon0));
+  const [minX, maxX] = [Math.min(...xy.map(p => p.x)), Math.max(...xy.map(p => p.x))];
+  const [minY, maxY] = [Math.min(...xy.map(p => p.y)), Math.max(...xy.map(p => p.y))];
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const center = fromOffsetKm(cx, cy, lat0, lon0);
+  const half = Math.max(maxX - minX, maxY - minY) / 2 + 1.5;
   return (
     <DistanceMap
-      title='업폴 데모클리닉 지점 10곳과 기준 위치 3곳의 위치 개략도'
+      title='업폴 데모클리닉 지점 10곳의 위치 개략도'
       center={center}
       halfKm={half}
       points={allClinics.map(c => ({
         id: c.id,
-        label: c.id === activeId ? shortName(c.name) : undefined,
+        label: shortName(c.name),
         latitude: c.latitude,
         longitude: c.longitude,
         specialty: c.specialty,
+        href: c.url,
       }))}
       activeId={activeId}
       animateKey='overview'
+      shouldSkipCrowdedLabels
     />
   );
 }

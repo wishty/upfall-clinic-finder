@@ -136,6 +136,7 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
                 center={clinic}
                 halfKm={2.6}
                 points={[clinic, ...nearby.map(n => n.c)].map(c => ({
+                  href: c.id === clinic.id ? undefined : clinicPath(c.slug),
                   id: c.id,
                   label: shortName(c.name),
                   latitude: c.latitude,

@@ -14,7 +14,7 @@ const resultsHeading = (page: Page) => page.locator('#results-heading');
 test('검색 전: 전체 10개 지점과 상세 링크', async ({ page }) => {
   await page.goto('/');
   await expect(resultsHeading(page)).toHaveText('전체 지점 10곳');
-  await expect(page.locator('a[href^="/clinics/c"]')).toHaveCount(10);
+  await expect(page.locator('li h3 a[href^="/clinics/c"]')).toHaveCount(10);
   await shot(page, '01-home');
 });
 
