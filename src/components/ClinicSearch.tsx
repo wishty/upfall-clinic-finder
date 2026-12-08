@@ -147,7 +147,9 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
                 {geoError}
               </p>
             ) : (
-              <p className="mt-2 text-xs text-quiet">현재 위치는 브라우저 위치 권한이 필요합니다.</p>
+              <p className="mt-2 text-xs leading-relaxed text-quiet">
+                검색을 시작할 위치입니다. 현재 위치는 브라우저 위치 권한이 필요합니다. 강남·서울역·홍대 기준점은 같은 이름의 지점과 같은 자리라 그 지점이 0m로 나옵니다.
+              </p>
             )}
           </fieldset>
 
@@ -247,7 +249,7 @@ function SearchMap({ found, allClinics, presets, activeId }: { found: Found | nu
         title={`${found.originLabel}에서 ${query.radiusKm}km 안 지점 ${results.length}곳의 위치 개략도`}
         center={query.origin}
         halfKm={Math.max(query.radiusKm * 1.2, 1.4)}
-        origin={{ label: found.originLabel, latitude: query.origin.latitude, longitude: query.origin.longitude }}
+        origin={{ label: `${found.originLabel}(출발)`, latitude: query.origin.latitude, longitude: query.origin.longitude }}
         radiusKm={query.radiusKm}
         points={points}
         activeId={activeId}
@@ -267,7 +269,6 @@ function SearchMap({ found, allClinics, presets, activeId }: { found: Found | nu
       title="업폴 데모클리닉 지점 10곳과 기준 위치 3곳의 위치 개략도"
       center={center}
       halfKm={half}
-      landmarks={presets.map((p) => ({ label: p.label.replace(" 기준점", ""), latitude: p.latitude, longitude: p.longitude }))}
       points={allClinics.map((c) => ({ id: c.id, label: c.id === activeId ? shortName(c.name) : undefined, latitude: c.latitude, longitude: c.longitude, specialty: c.specialty }))}
       activeId={activeId}
       animateKey="overview"
