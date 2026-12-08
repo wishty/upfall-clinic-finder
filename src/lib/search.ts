@@ -127,7 +127,9 @@ export function searchClinics(input: SearchInput): SearchResult[] {
     distanceKm: haversineKm(latitude, longitude, clinic.latitude, clinic.longitude),
   }))
     .filter(({ distanceKm }) => distanceKm <= input.radiusKm)
-    .filter(({ clinic }) => input.specialty === null || clinic.specialty === input.specialty)
+    .filter(
+      ({ clinic }) => input.specialty === null || clinic.specialties.includes(input.specialty)
+    )
     .filter(({ clinic }) => !input.saturdayOnly || isOpenOnSaturday(clinic))
     .sort((a, b) => a.distanceKm - b.distanceKm || a.clinic.id.localeCompare(b.clinic.id));
 }

@@ -26,7 +26,7 @@ export async function generateMetadata({
   const clinic = getClinicBySlug(slug);
   if (!clinic) return {};
   return {
-    title: { absolute: `${clinic.name} · ${clinic.specialty} 운영시간·주차 안내` },
+    title: { absolute: `${clinic.name} · ${clinic.specialties.join(', ')} 운영시간·주차 안내` },
     description: describeClinic(clinic),
     alternates: { canonical: clinicPath(clinic.slug) },
   };
@@ -72,7 +72,7 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
       </header>
 
       <dl className='mt-8 grid border-y-2 border-ink sm:grid-cols-4'>
-        <Fact label='진료과' value={clinic.specialty} color={color} />
+        <Fact label='진료과' value={clinic.specialties.join(', ')} color={color} />
         <Fact label='평일(월–금)' value={formatHours(weekdays)} />
         <Fact label='토요일' value={formatHours(saturday)} tone={saturday ? 'sat' : 'off'} />
         <Fact
@@ -161,7 +161,9 @@ export default async function ClinicPage({ params }: PageProps<'/clinics/[slug]'
                     className='flex items-center gap-3 py-2.5 hover:bg-field'
                   >
                     <span className='min-w-0 flex-1 font-medium'>{shortName(c.name)}</span>
-                    <SpecialtyTag specialty={c.specialty} />
+                    {c.specialties.map(s => (
+                      <SpecialtyTag key={s} specialty={s} />
+                    ))}
                     <span className='w-16 shrink-0 text-right text-quiet'>
                       {formatDistance(km)}
                     </span>

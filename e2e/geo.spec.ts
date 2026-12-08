@@ -18,7 +18,7 @@ const FACT_IN_HTML: Record<string, (c: Clinic) => string> = {
   G1: c => hours(c.openingHours.weekdays), // 평일 운영시간
   G2: c => c.faq[1].answer, // 토요일 운영 여부(FAQ 문장)
   G3: c => c.faq[2].answer, // 주차(FAQ 문장)
-  G4: c => c.specialty, // 진료과
+  G4: c => [c.specialty].flat().join(', '), // 진료과(여러 개면 쉼표로)
   G5: c => `${c.address.city} ${c.address.district}`, // 지역
 };
 
@@ -51,7 +51,7 @@ test('상세 10개: 메타·canonical·noindex·JSON-LD가 초기 HTML에 있고
     expect(html, c.id).toContain('<meta name="robots" content="noindex, follow"');
     for (const text of [
       c.address.display,
-      c.specialty,
+      ...[c.specialty].flat(),
       ...c.faq.flatMap(f => [f.question, f.answer]),
     ]) {
       expect(html, `${c.id}: ${text}`).toContain(text);

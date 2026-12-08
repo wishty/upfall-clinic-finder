@@ -13,7 +13,7 @@ export function describeClinic(c: Clinic) {
   const { city, district } = c.address;
   const { weekdays, saturday } = c.openingHours;
   return [
-    `${c.name}: ${city} ${district}, ${c.specialty}.`,
+    `${c.name}: ${city} ${district}, ${c.specialties.join(', ')}.`,
     `평일 ${formatHours(weekdays)}, 토요일 ${formatHours(saturday)}, ${parkingLabel(c.parking)}.`,
     '과제용 가상 의료기관입니다.',
   ].join(' ');

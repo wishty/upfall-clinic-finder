@@ -21,6 +21,7 @@ export const toListItem = ({ clinic, distanceKm }: SearchResult) => ({
   slug: clinic.slug,
   name: clinic.name,
   specialty: clinic.specialty,
+  specialties: clinic.specialties,
   address: clinic.address.display,
   district: clinic.address.district,
   latitude: clinic.latitude,

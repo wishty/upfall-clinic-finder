@@ -273,12 +273,7 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
         <div className='mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12'>
           <div className='lg:order-2'>
             <div className='lg:sticky lg:top-6'>
-              <SearchMap
-                found={lastFound}
-                allClinics={allClinics}
-                presets={presets}
-                activeId={activeId}
-              />
+              <SearchMap found={lastFound} allClinics={allClinics} activeId={activeId} />
             </div>
           </div>
           <div className='min-w-0 lg:order-1'>
@@ -324,12 +319,10 @@ function Choice(props: {
 function SearchMap({
   found,
   allClinics,
-  presets,
   activeId,
 }: {
   found: Found | null;
   allClinics: ListItem[];
-  presets: Preset[];
   activeId: string | null;
 }) {
   if (found) {

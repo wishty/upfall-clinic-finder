@@ -1,6 +1,8 @@
 import type { Clinic, Hours } from './clinics';
 import { absoluteUrl, clinicPath } from './site';
 
+const specialtyLd = (name: string) => ({ '@type': 'MedicalSpecialty', name });
+
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
 const spec = (dayOfWeek: string | string[], h: Hours) =>
@@ -26,7 +28,8 @@ export function clinicJsonLd(c: Clinic) {
       addressCountry: c.address.country,
     },
     geo: { '@type': 'GeoCoordinates', latitude: c.latitude, longitude: c.longitude },
-    medicalSpecialty: { '@type': 'MedicalSpecialty', name: c.specialty },
+    medicalSpecialty:
+      c.specialties.length === 1 ? specialtyLd(c.specialty) : c.specialties.map(specialtyLd),
     openingHoursSpecification: [
       ...spec(WEEKDAYS, c.openingHours.weekdays),
       ...spec('Saturday', c.openingHours.saturday),
