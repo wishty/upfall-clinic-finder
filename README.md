@@ -119,6 +119,9 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
       "slug": "c01",
       "name": "업폴 데모클리닉 강남점 (가상)",
       "specialty": "내과",
+      "specialties": [
+        "내과"
+      ],
       "address": "서울특별시 강남구 강남 가상지점 C01 (실제 주소 아님)",
       "district": "강남구",
       "distanceKm": 0,
@@ -133,6 +136,9 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
       "slug": "c03",
       "name": "업폴 데모클리닉 선릉점 (가상)",
       "specialty": "내과",
+      "specialties": [
+        "내과"
+      ],
       "address": "서울특별시 강남구 선릉 가상지점 C03 (실제 주소 아님)",
       "district": "강남구",
       "distanceKm": 2.0254,
@@ -147,6 +153,7 @@ curl "https://upfall-clinic-finder.vercel.app/api/clinics/search?latitude=37.556
 ```
 
 - `distanceKm`: 소수 4자리(정렬은 반올림 전 값). 화면은 1km 미만 m, 이상 km 소수 2자리
+- `specialty`는 대표 진료과, `specialties`는 그 지점의 모든 진료과. 원본 데이터의 `specialty`는 문자열 하나 또는 배열을 받는다(지점에 진료과를 추가하는 경우 대비). `specialty` 검색 조건은 "포함"으로 판정한다
 - 오류(400): `{"error":{"code":"INVALID_QUERY","message":"검색 조건이 올바르지 않습니다.","issues":[{"field":"latitude","message":"위도는 -90~90 사이여야 합니다."}]}}`
 - 오류(500): `{"error":{"code":"INTERNAL","message":"일시적인 오류가 발생했습니다. …"}}` — 스택·환경변수는 응답에 넣지 않고 서버 로그에만 남김
 

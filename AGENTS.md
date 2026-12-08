@@ -55,6 +55,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
    - 평일 시간 → `faq[0]`: "월요일부터 금요일까지 HH:MM-HH:MM입니다."
    - 토요일 → `faq[1]`: "토요일 HH:MM-HH:MM에 운영합니다." / "토요일은 운영하지 않습니다."
    - 주차 → `faq[2]`: "주차가 가능합니다." / "전용 주차 공간이 없습니다."
+   - 진료과 추가: `specialty`를 배열로 쓴다(예: `"specialty": ["피부과", "내과"]`). 첫 번째가 대표 진료과(색·제목)다. 검색은 "포함" 조건, JSON-LD는 `medicalSpecialty` 배열이 된다. FAQ는 영향 없다.
+   - 진료과마다 운영시간이 다르면 지금 구조(운영시간은 지점 단위)로는 표현할 수 없다. 고치기 전에 사용자에게 먼저 알린다(진료과별 운영시간 구조로 바꾸는 큰 변경이다).
 3. 그 지점의 `updatedAt`을 오늘 날짜(Asia/Seoul, YYYY-MM-DD)로 바꾼다. sitemap의 lastmod와 상세 페이지의 "정보 기준일"에 쓰인다.
 4. `pnpm test`를 실행한다.
    - `tests/data-consistency.test.ts` 실패: FAQ와 필드가 어긋난 것이다. 메시지대로 고친다.
