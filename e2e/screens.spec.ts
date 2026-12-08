@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // 화면 상태 확인 + 제출용 스크린숏(docs/screenshots/<뷰포트>-<장면>.png)
 const shot = (page: Page, name: string) =>
-  page.screenshot({ path: `docs/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
+  page.screenshot({ path: `docs/screenshots/${test.info().project.name}-${name}.png`, fullPage: true, animations: "disabled" });
 
 const search = (page: Page) => page.getByRole("button", { name: "가까운 지점 검색" }).click();
 const resultsHeading = (page: Page) => page.locator("#results-heading");

@@ -4,19 +4,26 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { ListItem, SearchResponse } from "@/lib/api";
 import { formatDistance } from "@/lib/format";
+import { offsetKm } from "@/lib/plot";
+import { shortName, specialtyStyle } from "@/lib/specialty";
+import { DistanceMap, type MapPoint } from "./DistanceMap";
+
+type Preset = { id: string; label: string; latitude: number; longitude: number };
 
 type Props = {
-  presets: { id: string; label: string }[];
+  presets: Preset[];
   specialties: string[];
   radiusOptions: number[];
   allClinics: ListItem[];
 };
 
+type Found = { data: SearchResponse; originLabel: string };
+
 type Status =
   | { kind: "idle" }
   | { kind: "locating" }
   | { kind: "loading" }
-  | { kind: "success"; data: SearchResponse; originLabel: string }
+  | ({ kind: "success" } & Found)
   | { kind: "error"; message: string; retryable: boolean };
 
 type LastQuery = { qs: string; originLabel: string };
@@ -35,12 +42,14 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
   const [specialty, setSpecialty] = useState("");
   const [saturdayOnly, setSaturdayOnly] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [lastFound, setLastFound] = useState<Found | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const lastQuery = useRef<LastQuery | null>(null);
   const revealPending = useRef(false);
   const geoErrorId = useId();
 
-  // 모바일에서는 결과가 긴 검색 폼 아래에 있어 버튼을 눌러도 변화가 안 보인다.
+  // 모바일에서는 결과가 검색 조건 아래에 있어 버튼을 눌러도 변화가 안 보인다.
   // 검색이 끝나면 결과 제목으로 포커스를 옮기고, 화면 밖이면 그 위치까지 스크롤한다.
   useEffect(() => {
     if (!revealPending.current || (status.kind !== "success" && status.kind !== "error")) return;
@@ -70,7 +79,9 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
         );
         return;
       }
-      setStatus({ kind: "success", data: body as SearchResponse, originLabel });
+      const found = { data: body as SearchResponse, originLabel };
+      setLastFound(found);
+      setStatus({ kind: "success", ...found });
     } catch {
       setStatus({ kind: "error", message: "네트워크 오류로 검색 결과를 불러오지 못했습니다.", retryable: true });
     }
@@ -120,230 +131,280 @@ export function ClinicSearch({ presets, specialties, radiusOptions, allClinics }
   const busy = status.kind === "loading" || status.kind === "locating";
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[340px_1fr] lg:items-start lg:gap-10">
-      <form
-        onSubmit={onSubmit}
-        aria-label="지점 검색 조건"
-        className="rounded-2xl border border-line bg-white p-5 shadow-sm lg:sticky lg:top-6"
-      >
-        <fieldset aria-describedby={geoError ? geoErrorId : undefined}>
-          <legend className="text-sm font-semibold">기준 위치</legend>
-          <div className="mt-2 grid gap-2">
-            <OriginOption value={CURRENT} checked={origin === CURRENT} onChange={setOrigin} label="현재 위치" hint="브라우저 위치 권한이 필요합니다" />
-            {presets.map((p) => (
-              <OriginOption key={p.id} value={p.id} checked={origin === p.id} onChange={setOrigin} label={p.label} />
-            ))}
-          </div>
-          {geoError && (
-            <p id={geoErrorId} role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-              {geoError}
-            </p>
-          )}
-        </fieldset>
+    <>
+      <form onSubmit={onSubmit} aria-label="지점 검색 조건" className="mt-8 border-y-2 border-ink py-6">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12">
+          <fieldset aria-describedby={geoError ? geoErrorId : undefined}>
+            <legend className="text-sm font-semibold">기준 위치</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Choice name="origin" id={`origin-${CURRENT}`} checked={origin === CURRENT} onChange={() => setOrigin(CURRENT)} label="현재 위치" />
+              {presets.map((p) => (
+                <Choice key={p.id} name="origin" id={`origin-${p.id}`} checked={origin === p.id} onChange={() => setOrigin(p.id)} label={p.label} />
+              ))}
+            </div>
+            {geoError ? (
+              <p id={geoErrorId} role="alert" className="mt-3 border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
+                {geoError}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-quiet">현재 위치는 브라우저 위치 권한이 필요합니다.</p>
+            )}
+          </fieldset>
 
-        <fieldset className="mt-5">
-          <legend className="text-sm font-semibold">반경</legend>
-          <div className="mt-2 grid grid-cols-4 gap-2">
-            {radiusOptions.map((r) => (
-              <label key={r} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="radiusKm"
-                  value={r}
-                  checked={radiusKm === r}
-                  onChange={() => setRadiusKm(r)}
-                  className="peer sr-only"
-                />
-                <span className="block rounded-lg border border-line py-2 text-center text-sm font-medium peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
-                  {r}km
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="mt-5">
-          <label htmlFor="specialty" className="text-sm font-semibold">
-            진료과
-          </label>
-          <select
-            id="specialty"
-            value={specialty}
-            onChange={(e) => setSpecialty(e.target.value)}
-            className="mt-2 block w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base"
-          >
-            <option value="">전체 진료과</option>
-            {specialties.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <fieldset>
+            <legend className="text-sm font-semibold">반경</legend>
+            <div className="mt-2 grid grid-cols-4 gap-2 lg:w-80">
+              {radiusOptions.map((r) => (
+                <Choice key={r} name="radiusKm" id={`radius-${r}`} checked={radiusKm === r} onChange={() => setRadiusKm(r)} label={`${r}km`} />
+              ))}
+            </div>
+          </fieldset>
         </div>
 
-        <label className="mt-5 flex cursor-pointer items-center gap-3 text-sm font-semibold">
-          <input
-            type="checkbox"
-            checked={saturdayOnly}
-            onChange={(e) => setSaturdayOnly(e.target.checked)}
-            className="size-5 accent-brand"
-          />
-          토요일 운영 지점만
-        </label>
+        <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end lg:grid-cols-[260px_auto_1fr]">
+          <div>
+            <label htmlFor="specialty" className="text-sm font-semibold">
+              진료과
+            </label>
+            <select
+              id="specialty"
+              value={specialty}
+              onChange={(e) => setSpecialty(e.target.value)}
+              className="mt-2 block h-11 w-full border-2 border-line bg-white px-3 text-base"
+            >
+              <option value="">전체 진료과</option>
+              {specialties.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-6 w-full rounded-xl bg-brand px-4 py-3 text-base font-semibold text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-70"
-        >
-          {status.kind === "locating" ? "현재 위치 확인 중…" : status.kind === "loading" ? "검색 중…" : "가까운 지점 검색"}
-        </button>
+          <label className="flex h-11 cursor-pointer items-center gap-3 border-2 border-line px-3 text-sm font-semibold has-checked:border-sat has-checked:bg-sat-soft">
+            <input type="checkbox" checked={saturdayOnly} onChange={(e) => setSaturdayOnly(e.target.checked)} className="size-5 accent-[#6b4d00]" />
+            토요일 운영 지점만
+          </label>
+
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-12 bg-signal px-8 text-base font-semibold text-white hover:bg-signal-dark disabled:cursor-wait disabled:opacity-70 sm:col-span-2 lg:col-span-1 lg:justify-self-end"
+          >
+            {status.kind === "locating" ? "현재 위치 확인 중…" : status.kind === "loading" ? "검색 중…" : "가까운 지점 검색"}
+          </button>
+        </div>
       </form>
 
-      <section aria-labelledby="results-heading" aria-busy={busy}>
-        <Results status={status} allClinics={allClinics} onRetry={() => lastQuery.current && runSearch(lastQuery.current)} />
+      <section aria-labelledby="results-heading" aria-busy={busy} className="mt-10">
+        <ResultsHeader status={status} total={allClinics.length} onRetry={() => lastQuery.current && runSearch(lastQuery.current)} />
+        <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12">
+          <div className="lg:order-2">
+            <div className="lg:sticky lg:top-6">
+              <SearchMap found={lastFound} allClinics={allClinics} presets={presets} activeId={activeId} />
+            </div>
+          </div>
+          <div className="min-w-0 lg:order-1">
+            <ResultsBody status={status} allClinics={allClinics} onActive={setActiveId} />
+          </div>
+        </div>
       </section>
-    </div>
+    </>
   );
 }
 
-function OriginOption(props: {
-  value: string;
-  checked: boolean;
-  onChange: (v: string) => void;
-  label: string;
-  hint?: string;
-}) {
+function Choice(props: { name: string; id: string; checked: boolean; onChange: () => void; label: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-2.5 has-checked:border-brand has-checked:bg-brand-soft">
+    <label className="flex h-11 cursor-pointer items-center justify-center gap-2 border-2 border-line bg-white px-2 text-sm font-medium has-checked:border-ink has-checked:bg-ink has-checked:text-white">
       <input
-        id={`origin-${props.value}`}
+        id={props.id}
         type="radio"
-        name="origin"
-        value={props.value}
+        name={props.name}
         checked={props.checked}
-        onChange={() => props.onChange(props.value)}
-        className="mt-1 size-4 accent-brand"
+        onChange={props.onChange}
+        className="size-3.5 shrink-0 appearance-none rounded-full border-2 border-current checked:border-[4px] checked:bg-ink"
       />
-      <span>
-        <span className="block text-sm font-medium">{props.label}</span>
-        {props.hint && <span className="block text-xs text-muted">{props.hint}</span>}
-      </span>
+      <span>{props.label}</span>
     </label>
   );
 }
 
-function Results({ status, allClinics, onRetry }: { status: Status; allClinics: ListItem[]; onRetry: () => void }) {
+function SearchMap({ found, allClinics, presets, activeId }: { found: Found | null; allClinics: ListItem[]; presets: Preset[]; activeId: string | null }) {
+  if (found) {
+    const { query, results } = found.data;
+    const rank = new Map(results.map((r, i) => [r.id, i + 1]));
+    const points: MapPoint[] = allClinics.map((c) => ({
+      id: c.id,
+      label: shortName(c.name),
+      latitude: c.latitude,
+      longitude: c.longitude,
+      specialty: c.specialty,
+      rank: rank.get(c.id),
+      dim: !rank.has(c.id),
+    }));
+    return (
+      <DistanceMap
+        title={`${found.originLabel}에서 ${query.radiusKm}km 안 지점 ${results.length}곳의 위치 개략도`}
+        center={query.origin}
+        halfKm={Math.max(query.radiusKm * 1.2, 1.4)}
+        origin={{ label: found.originLabel, latitude: query.origin.latitude, longitude: query.origin.longitude }}
+        radiusKm={query.radiusKm}
+        points={points}
+        activeId={activeId}
+        animateKey={`${query.origin.latitude},${query.origin.longitude},${query.radiusKm},${results.map((r) => r.id).join("")}`}
+      />
+    );
+  }
+  // 검색 전: 전체 지점과 기준점 3곳을 한눈에
+  const all = [...allClinics, ...presets];
+  const center = {
+    latitude: all.reduce((s, p) => s + p.latitude, 0) / all.length,
+    longitude: all.reduce((s, p) => s + p.longitude, 0) / all.length,
+  };
+  const half = Math.max(...all.map((p) => { const { x, y } = offsetKm(p.latitude, p.longitude, center.latitude, center.longitude); return Math.max(Math.abs(x), Math.abs(y)); })) + 2;
+  return (
+    <DistanceMap
+      title="업폴 데모클리닉 지점 10곳과 기준 위치 3곳의 위치 개략도"
+      center={center}
+      halfKm={half}
+      landmarks={presets.map((p) => ({ label: p.label.replace(" 기준점", ""), latitude: p.latitude, longitude: p.longitude }))}
+      points={allClinics.map((c) => ({ id: c.id, label: c.id === activeId ? shortName(c.name) : undefined, latitude: c.latitude, longitude: c.longitude, specialty: c.specialty }))}
+      activeId={activeId}
+      animateKey="overview"
+    />
+  );
+}
+
+function ResultsHeader({ status, total, onRetry }: { status: Status; total: number; onRetry: () => void }) {
   if (status.kind === "error") {
     return (
-      <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-soft p-5">
+      <div role="alert" className="border-l-4 border-danger bg-danger-soft p-5">
         <h2 id="results-heading" tabIndex={-1} className="font-semibold text-danger outline-none">
           {status.message}
         </h2>
         {status.retryable ? (
           <>
-            <p className="mt-1 text-sm text-ink">잠시 후 다시 시도해 주세요. 계속 실패하면 기준 위치나 조건을 바꿔 검색해 보세요.</p>
-            <button type="button" onClick={onRetry} className="mt-3 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-danger ring-1 ring-danger/40 hover:bg-danger-soft">
+            <p className="mt-1 text-sm">잠시 후 다시 시도해 주세요. 계속 실패하면 기준 위치나 조건을 바꿔 검색해 보세요.</p>
+            <button type="button" onClick={onRetry} className="mt-4 border-2 border-danger bg-white px-4 py-2 text-sm font-semibold text-danger hover:bg-danger-soft">
               다시 시도
             </button>
           </>
         ) : (
-          <p className="mt-1 text-sm text-ink">검색 조건을 확인해 주세요.</p>
+          <p className="mt-1 text-sm">검색 조건을 확인해 주세요.</p>
         )}
       </div>
     );
   }
-
   if (status.kind === "loading" || status.kind === "locating") {
     return (
+      <h2 id="results-heading" className="text-xl font-semibold" aria-live="polite">
+        {status.kind === "locating" ? "현재 위치를 확인하는 중입니다…" : "가까운 지점을 찾는 중입니다…"}
+      </h2>
+    );
+  }
+  if (status.kind === "success") {
+    const { query, count } = status.data;
+    return (
       <div>
-        <h2 id="results-heading" className="text-lg font-semibold" aria-live="polite">
-          {status.kind === "locating" ? "현재 위치를 확인하는 중입니다…" : "가까운 지점을 찾는 중입니다…"}
+        <h2 id="results-heading" tabIndex={-1} className="scroll-mt-4 text-xl font-semibold outline-none" aria-live="polite">
+          {status.originLabel} 기준 {count > 0 ? `${count}곳, 가까운 순` : "조건에 맞는 지점 없음"}
         </h2>
-        <ul className="mt-4 grid gap-3" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="h-28 animate-pulse rounded-2xl bg-white/70 ring-1 ring-line" />
-          ))}
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="적용한 조건">
+          <li className="bg-field px-2.5 py-1">반경 {query.radiusKm}km</li>
+          <li className="bg-field px-2.5 py-1">{query.specialty ?? "전체 진료과"}</li>
+          {query.saturdayOnly && <li className="bg-sat-soft px-2.5 py-1 text-sat-ink">토요일 운영</li>}
         </ul>
       </div>
     );
   }
-
-  if (status.kind === "success") {
-    const { query, count, results } = status.data;
-    const conditions = [`${query.radiusKm}km 이내`, query.specialty ?? "전체 진료과", ...(query.saturdayOnly ? ["토요일 운영"] : [])].join(" · ");
-    return (
-      <div>
-        <h2 id="results-heading" tabIndex={-1} className="scroll-mt-4 text-lg font-semibold outline-none" aria-live="polite">
-          {status.originLabel} 기준 {count > 0 ? `${count}곳, 가까운 순` : "조건에 맞는 지점 없음"}
-        </h2>
-        <p className="mt-1 text-sm text-muted">{conditions}</p>
-        {count === 0 ? (
-          <div className="mt-4 rounded-2xl border border-dashed border-line bg-white p-6 text-center">
-            <p className="font-medium">조건에 맞는 지점이 없습니다.</p>
-            <p className="mt-1 text-sm text-muted">반경을 넓히거나 진료과·토요일 조건을 바꿔 다시 검색해 보세요.</p>
-          </div>
-        ) : (
-          <ol className="mt-4 grid gap-3">
-            {results.map((item, i) => (
-              <ClinicCard key={item.id} item={item} rank={i + 1} showDistance />
-            ))}
-          </ol>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div>
-      <h2 id="results-heading" className="text-lg font-semibold">
-        전체 지점 {allClinics.length}곳
+      <h2 id="results-heading" className="text-xl font-semibold">
+        전체 지점 {total}곳
       </h2>
-      <p className="mt-1 text-sm text-muted">검색하면 고른 위치에서 가까운 순으로 다시 정렬됩니다.</p>
-      <ul className="mt-4 grid gap-3">
-        {allClinics.map((item) => (
-          <ClinicCard key={item.id} item={item} />
-        ))}
-      </ul>
+      <p className="mt-1 text-sm text-quiet">검색하면 고른 위치에서 가까운 순으로 다시 정렬됩니다. 왼쪽 네모의 색과 글자는 진료과입니다.</p>
     </div>
   );
 }
 
-function ClinicCard({ item, rank, showDistance }: { item: ListItem; rank?: number; showDistance?: boolean }) {
+function ResultsBody({ status, allClinics, onActive }: { status: Status; allClinics: ListItem[]; onActive: (id: string | null) => void }) {
+  if (status.kind === "error") return null;
+  if (status.kind === "loading" || status.kind === "locating") {
+    return (
+      <ul className="divide-y divide-line border-y border-line" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className="flex animate-pulse gap-4 py-5">
+            <span className="size-11 shrink-0 bg-field" />
+            <span className="h-11 flex-1 bg-field" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (status.kind === "success") {
+    const { count, results } = status.data;
+    if (count === 0) {
+      return (
+        <div className="border-2 border-dashed border-line p-6">
+          <p className="font-semibold">조건에 맞는 지점이 없습니다.</p>
+          <p className="mt-1 text-sm text-quiet">반경을 넓히거나 진료과·토요일 조건을 바꿔 다시 검색해 보세요.</p>
+        </div>
+      );
+    }
+    return (
+      <ol className="divide-y divide-line border-y border-line">
+        {results.map((item, i) => (
+          <ClinicRow key={item.id} item={item} badge={String(i + 1)} showDistance onActive={onActive} />
+        ))}
+      </ol>
+    );
+  }
   return (
-    <li className="rounded-2xl border border-line bg-white p-4 shadow-sm lg:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-base font-semibold lg:text-lg">
-          {rank && <span className="mr-2 text-brand">{rank}</span>}
-          <Link href={item.url} className="underline-offset-4 hover:underline">
+    <ul className="divide-y divide-line border-y border-line">
+      {allClinics.map((item) => (
+        <ClinicRow key={item.id} item={item} badge={item.specialty.slice(0, 1)} onActive={onActive} />
+      ))}
+    </ul>
+  );
+}
+
+function ClinicRow({ item, badge, showDistance, onActive }: { item: ListItem; badge: string; showDistance?: boolean; onActive: (id: string | null) => void }) {
+  const { color, soft } = specialtyStyle(item.specialty);
+  return (
+    <li
+      className="grid grid-cols-[44px_minmax(0,1fr)_auto] gap-x-3 py-5 sm:gap-x-4"
+      onMouseEnter={() => onActive(item.id)}
+      onMouseLeave={() => onActive(null)}
+      onFocus={() => onActive(item.id)}
+      onBlur={() => onActive(null)}
+    >
+      <span aria-hidden="true" className="grid size-11 place-items-center text-lg font-bold text-white" style={{ background: color }}>
+        {badge}
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-[17px] font-semibold leading-snug">
+          <Link href={item.url} className="hover:text-signal hover:underline">
             {item.name}
           </Link>
         </h3>
-        {showDistance && (
-          <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-dark">
-            {formatDistance(item.distanceKm)}
-          </span>
-        )}
+        <p className="mt-1 text-sm text-quiet">{item.address}</p>
+        <ul className="mt-2.5 flex flex-wrap gap-1.5 text-[13px] font-medium">
+          <li className="px-2 py-0.5" style={{ background: soft, color }}>
+            {item.specialty}
+          </li>
+          <li className="bg-field px-2 py-0.5">평일 {item.weekdayHours}</li>
+          <li className={item.saturdayOpen ? "bg-sat-soft px-2 py-0.5 text-sat-ink" : "bg-field px-2 py-0.5 text-quiet"}>
+            {item.saturdayOpen ? `토 ${item.saturdayHours}` : "토 휴무"}
+          </li>
+          <li className={item.parking ? "bg-field px-2 py-0.5" : "bg-field px-2 py-0.5 text-quiet"}>{item.parking ? "주차 가능" : "주차 불가"}</li>
+        </ul>
       </div>
-      <p className="mt-1 text-sm text-muted">{item.address}</p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-        <div>
-          <dt className="text-muted">진료과</dt>
-          <dd className="font-medium">{item.specialty}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">평일</dt>
-          <dd className="font-medium">{item.weekdayHours}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">토요일</dt>
-          <dd className="font-medium">{item.saturdayOpen ? item.saturdayHours : "휴무"}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">주차</dt>
-          <dd className="font-medium">{item.parking ? "가능" : "불가"}</dd>
-        </div>
-      </dl>
+      {showDistance && (
+        <p className="text-right text-lg font-bold text-signal sm:text-2xl">
+          <span className="sr-only">거리 </span>
+          {formatDistance(item.distanceKm)}
+        </p>
+      )}
     </li>
   );
 }

@@ -15,14 +15,11 @@ export default function Home() {
   const allClinics = CLINICS.map((clinic) => toListItem({ clinic, distanceKm: 0 }));
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">가까운 지점 찾기</h1>
-      <p className="mt-2 text-muted">위치를 고르고 반경·진료과·토요일 운영 조건을 정하면 가까운 순으로 보여 드립니다.</p>
-      <ClinicSearch
-        presets={PRESETS.map(({ id, label }) => ({ id, label }))}
-        specialties={[...SPECIALTIES]}
-        radiusOptions={[...RADIUS_OPTIONS]}
-        allClinics={allClinics}
-      />
+      <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">가까운 지점 찾기</h1>
+      <p className="mt-3 max-w-2xl text-quiet">
+        기준 위치와 반경을 고르면 가까운 지점부터 보여 드립니다. 진료과와 토요일 운영 여부로 좁힐 수 있습니다.
+      </p>
+      <ClinicSearch presets={[...PRESETS]} specialties={[...SPECIALTIES]} radiusOptions={[...RADIUS_OPTIONS]} allClinics={allClinics} />
     </>
   );
 }

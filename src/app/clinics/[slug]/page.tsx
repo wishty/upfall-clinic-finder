@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DistanceMap } from "@/components/DistanceMap";
 import { CLINICS, getClinicBySlug } from "@/lib/clinics";
-import { describeClinic, formatHours, parkingLabel } from "@/lib/format";
+import { describeClinic, formatDistance, formatHours, parkingLabel } from "@/lib/format";
+import { haversineKm } from "@/lib/geo";
 import { clinicJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { clinicPath } from "@/lib/site";
+import { shortName, specialtyStyle } from "@/lib/specialty";
 
 // 10개 지점 상세를 빌드 때 정적 HTML로 만든다(JS 실행 전에도 내용이 보이게).
 // 그 밖의 경로(/clinics/c99 등)는 렌더링하지 않고 바로 404.
@@ -31,16 +34,19 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[slug]"
   if (!clinic) notFound();
 
   const { weekdays, saturday, sunday } = clinic.openingHours;
-  const others = CLINICS.filter((c) => c.id !== clinic.id);
+  const { color, soft } = specialtyStyle(clinic.specialty);
+  const nearby = CLINICS.filter((c) => c.id !== clinic.id)
+    .map((c) => ({ c, km: haversineKm(clinic.latitude, clinic.longitude, c.latitude, c.longitude) }))
+    .sort((a, b) => a.km - b.km || a.c.id.localeCompare(b.c.id));
 
   return (
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(clinicJsonLd(clinic)) }} />
 
-      <nav aria-label="현재 위치" className="text-sm text-muted">
+      <nav aria-label="현재 위치" className="text-sm text-quiet">
         <ol className="flex flex-wrap gap-1">
           <li>
-            <Link href="/" className="text-brand hover:underline">
+            <Link href="/" className="text-signal hover:underline">
               지점 찾기
             </Link>
             <span aria-hidden="true"> › </span>
@@ -49,30 +55,30 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[slug]"
         </ol>
       </nav>
 
-      <h1 className="mt-3 text-2xl font-bold tracking-tight lg:text-3xl">{clinic.name}</h1>
-      <p className="mt-2 text-sm text-warn">과제용 가상 의료기관입니다. 실제 진료·예약 안내가 아닙니다.</p>
+      <header className="mt-5 border-l-8 pl-5" style={{ borderColor: color }}>
+        <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">{clinic.name}</h1>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="px-2.5 py-1 font-semibold" style={{ background: soft, color }}>
+            {clinic.specialty}
+          </span>
+          <span className="text-quiet">
+            {clinic.address.city} {clinic.address.district}
+          </span>
+        </p>
+        <p className="mt-3 text-sm text-sat-ink">과제용 가상 의료기관입니다. 실제 진료·예약 안내가 아닙니다.</p>
+      </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start lg:gap-10">
-        <div className="grid gap-6">
-          <section aria-labelledby="info" className="rounded-2xl border border-line bg-white p-5 lg:p-6">
-            <h2 id="info" className="text-lg font-semibold">기본 정보</h2>
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-[120px_1fr]">
-              <dt className="text-muted">주소</dt>
-              <dd className="font-medium">{clinic.address.display}</dd>
-              <dt className="text-muted">진료과</dt>
-              <dd className="font-medium">{clinic.specialty}</dd>
-              <dt className="text-muted">주차</dt>
-              <dd className="font-medium">{parkingLabel(clinic.parking)}</dd>
-              <dt className="text-muted">좌표(계산용)</dt>
-              <dd className="font-medium">
-                위도 {clinic.latitude}, 경도 {clinic.longitude}
-              </dd>
-            </dl>
-          </section>
+      <dl className="mt-8 grid border-y-2 border-ink sm:grid-cols-3">
+        <Fact label="평일(월–금)" value={formatHours(weekdays)} />
+        <Fact label="토요일" value={formatHours(saturday)} tone={saturday ? "sat" : "off"} />
+        <Fact label="주차" value={parkingLabel(clinic.parking)} tone={clinic.parking ? undefined : "off"} />
+      </dl>
 
-          <section aria-labelledby="hours" className="rounded-2xl border border-line bg-white p-5 lg:p-6">
-            <h2 id="hours" className="text-lg font-semibold">운영시간</h2>
-            <table className="mt-4 w-full text-sm">
+      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0">
+          <section aria-labelledby="hours">
+            <h2 id="hours" className="text-xl font-semibold">운영시간</h2>
+            <table className="mt-4 w-full border-y border-line text-base">
               <caption className="sr-only">{clinic.name} 요일별 운영시간</caption>
               <tbody className="divide-y divide-line">
                 <HoursRow day="평일(월–금)" value={formatHours(weekdays)} />
@@ -82,48 +88,90 @@ export default async function ClinicPage({ params }: PageProps<"/clinics/[slug]"
             </table>
           </section>
 
-          <section aria-labelledby="faq" className="rounded-2xl border border-line bg-white p-5 lg:p-6">
-            <h2 id="faq" className="text-lg font-semibold">자주 묻는 질문</h2>
-            <div className="mt-4 grid gap-4">
+          <section aria-labelledby="faq" className="mt-12">
+            <h2 id="faq" className="text-xl font-semibold">자주 묻는 질문</h2>
+            <dl className="mt-4 divide-y divide-line border-y border-line">
               {clinic.faq.map((f) => (
-                <div key={f.question}>
-                  <h3 className="font-semibold">Q. {f.question}</h3>
-                  <p className="mt-1 text-sm">A. {f.answer}</p>
+                <div key={f.question} className="py-4">
+                  <dt className="font-semibold">{f.question}</dt>
+                  <dd className="mt-1.5 text-quiet">{f.answer}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </section>
 
-          <p className="text-xs text-muted">
-            정보 기준일 {clinic.updatedAt} · 출처 {clinic.source}
+          <p className="mt-6 text-xs text-quiet">
+            정보 기준일 {clinic.updatedAt}. 출처 {clinic.source}.
           </p>
         </div>
 
-        <aside aria-labelledby="others" className="rounded-2xl border border-line bg-white p-5 lg:sticky lg:top-6">
-          <h2 id="others" className="text-base font-semibold">다른 지점</h2>
-          <ul className="mt-3 grid gap-1 text-sm">
-            {others.map((c) => (
-              <li key={c.id}>
-                <Link href={clinicPath(c.slug)} className="flex justify-between gap-2 rounded px-2 py-1.5 hover:bg-brand-soft">
-                  <span>{c.name}</span>
-                  <span className="shrink-0 text-muted">{c.specialty}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <aside className="grid content-start gap-12">
+          <section aria-labelledby="where">
+            <h2 id="where" className="text-xl font-semibold">위치</h2>
+            <dl className="mt-4 grid grid-cols-[88px_1fr] gap-x-3 gap-y-2 text-sm">
+              <dt className="text-quiet">주소</dt>
+              <dd>{clinic.address.display}</dd>
+              <dt className="text-quiet">좌표(계산용)</dt>
+              <dd>
+                위도 {clinic.latitude}, 경도 {clinic.longitude}
+              </dd>
+            </dl>
+            <div className="mt-4">
+              <DistanceMap
+                title={`${clinic.name} 주변 지점 위치 개략도`}
+                center={clinic}
+                halfKm={2.6}
+                points={[clinic, ...nearby.map((n) => n.c)].map((c) => ({
+                  id: c.id,
+                  label: shortName(c.name),
+                  latitude: c.latitude,
+                  longitude: c.longitude,
+                  specialty: c.specialty,
+                }))}
+                activeId={clinic.id}
+                animateKey={`detail-${clinic.id}`}
+              />
+            </div>
+          </section>
+
+          <section aria-labelledby="others">
+            <h2 id="others" className="text-xl font-semibold">가까운 다른 지점</h2>
+            <ol className="mt-4 divide-y divide-line border-y border-line text-sm">
+              {nearby.map(({ c, km }) => (
+                <li key={c.id}>
+                  <Link href={clinicPath(c.slug)} className="flex items-center gap-3 py-2.5 hover:bg-field">
+                    <span aria-hidden="true" className="size-2.5 shrink-0" style={{ background: specialtyStyle(c.specialty).color }} />
+                    <span className="min-w-0 flex-1">{c.name}</span>
+                    <span className="shrink-0 text-quiet">
+                      {c.specialty}, {formatDistance(km)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
         </aside>
       </div>
     </article>
   );
 }
 
+function Fact({ label, value, tone }: { label: string; value: string; tone?: "sat" | "off" }) {
+  return (
+    <div className="border-line px-1 py-5 not-first:border-t sm:px-6 sm:not-first:border-l sm:not-first:border-t-0 sm:first:pl-0">
+      <dt className="text-sm text-quiet">{label}</dt>
+      <dd className={`mt-1 text-2xl font-bold ${tone === "sat" ? "text-sat-ink" : tone === "off" ? "text-quiet" : ""}`}>{value}</dd>
+    </div>
+  );
+}
+
 function HoursRow({ day, value }: { day: string; value: string }) {
   return (
     <tr>
-      <th scope="row" className="py-2.5 text-left font-normal text-muted">
+      <th scope="row" className="py-3 text-left font-normal text-quiet">
         {day}
       </th>
-      <td className={`py-2.5 text-right font-semibold ${value === "휴무" ? "text-muted" : ""}`}>{value}</td>
+      <td className={`py-3 text-right font-semibold ${value === "휴무" ? "text-quiet" : ""}`}>{value}</td>
     </tr>
   );
 }
