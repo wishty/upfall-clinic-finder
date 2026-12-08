@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-08 22:59 KST",
+  "checkedAt": "2026-12-08 23:07 KST",
   "records": [
     {
       "id": "G1",
@@ -7,8 +7,8 @@
       "expected": "09:00-18:00",
       "url": "https://upfall-clinic-finder.vercel.app/clinics/c01",
       "model": "claude-haiku-5-5",
-      "answer": "평일(월–금) 09:00–18:00입니다.",
-      "bodyChars": 908
+      "answer": "강남점의 평일(월–금) 운영시간은 09:00-18:00입니다.",
+      "bodyChars": 734
     },
     {
       "id": "G2",
@@ -16,8 +16,8 @@
       "expected": "토요일 운영하지 않음",
       "url": "https://upfall-clinic-finder.vercel.app/clinics/c02",
       "model": "claude-haiku-5-5",
-      "answer": "네, 본문에 따르면 토요일은 휴무이므로 운영하지 않습니다.",
-      "bodyChars": 891
+      "answer": "아니요. 본문에 따르면 역삼점은 토요일을 휴무로 운영하지 않습니다.",
+      "bodyChars": 717
     },
     {
       "id": "G3",
@@ -25,8 +25,8 @@
       "expected": "주차 가능",
       "url": "https://upfall-clinic-finder.vercel.app/clinics/c03",
       "model": "claude-haiku-5-5",
-      "answer": "네, 주차가 가능합니다.",
-      "bodyChars": 905
+      "answer": "네, 본문에 따르면 선릉점은 주차가 가능합니다.",
+      "bodyChars": 731
     },
     {
       "id": "G4",
@@ -34,8 +34,8 @@
       "expected": "치과",
       "url": "https://upfall-clinic-finder.vercel.app/clinics/c04",
       "model": "claude-haiku-5-5",
-      "answer": "삼성점의 진료과는 치과입니다.",
-      "bodyChars": 902
+      "answer": "치과입니다.",
+      "bodyChars": 728
     },
     {
       "id": "G5",
@@ -43,8 +43,8 @@
       "expected": "서울특별시 중구, 과제용 가상 주소",
       "url": "https://upfall-clinic-finder.vercel.app/clinics/c08",
       "model": "claude-haiku-5-5",
-      "answer": "서울특별시 중구에 있습니다. 주소는 \"서울특별시 중구 서울역 가상지점 C08\"입니다.",
-      "bodyChars": 901
+      "answer": "서울특별시 중구에 있습니다. 주소는 \"서울특별시 중구 서울역 가상지점 C08 (실제 주소 아님)\"으로 표기되어 있습니다.",
+      "bodyChars": 727
     }
   ]
 }
